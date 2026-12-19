@@ -1,0 +1,4 @@
+# Never commit source data or credentials
+*.csv
+*.tsv
+.env
