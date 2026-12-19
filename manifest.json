@@ -1,0 +1,10 @@
+{
+  "name": "Nord — Cartera personal",
+  "short_name": "Nord",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fb",
+  "theme_color": "#0b1220",
+  "lang": "ca",
+  "icons": []
+}
