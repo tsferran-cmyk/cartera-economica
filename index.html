@@ -136,7 +136,7 @@ new MutationObserver(()=>setTimeout(addSecurity,0)).observe(document.body,{subtr
 
 </script>
 <script>
-(()=>{const cid='565032537440-6lj2u1hv4epvcngaoraqtukkg0r2qt26.apps.googleusercontent.com',k='nord-v2';let s=JSON.parse(localStorage.getItem(k)||'{}');if(!s.googleClientId){s.googleClientId=cid;localStorage.setItem(k,JSON.stringify(s))}function hide(){const i=document.getElementById('driveClientId');if(i){i.value=cid;i.closest('.n2field').style.display='none'}}new MutationObserver(hide).observe(document.body,{subtree:true,childList:true});setTimeout(hide,200)})()
+(()=>{const cid='329006886288-r957u9qtmjna50dlifn50fbcvjc2ktcf.apps.googleusercontent.com',k='nord-v2';let s=JSON.parse(localStorage.getItem(k)||'{}');if(s.googleClientId!==cid){s.googleClientId=cid;localStorage.setItem(k,JSON.stringify(s))}function hide(){const i=document.getElementById('driveClientId');if(i){i.value=cid;i.closest('.n2field').style.display='none'}}new MutationObserver(hide).observe(document.body,{subtree:true,childList:true});setTimeout(hide,200)})()
 </script>
 <script>
 (()=>{const K='nord-v2',R=()=>JSON.parse(localStorage.getItem(K)||'{}'),W=x=>localStorage.setItem(K,JSON.stringify(x));
