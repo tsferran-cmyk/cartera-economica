@@ -470,7 +470,7 @@ async function encrypt(value,password,salt){salt=salt||crypto.getRandomValues(ne
 async function decrypt(v,password){const k=await key(password,unb64(v.salt));const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.cipher));return new TextDecoder().decode(plain)} window.nordVault={encrypt,decrypt,password:(label="Contrasenya local de Nord")=>new Promise(resolve=>{const d=document.createElement('dialog');d.innerHTML='<form method="dialog"><label>Contrasenya de Nord <input type="password" autocomplete="current-password"></label> <button value="ok">Continuar</button> <button>Cancel·lar</button></form>';d.querySelector("label").firstChild.textContent=label+" ";document.body.append(d);d.onclose=()=>{resolve(d.returnValue==='ok'?d.querySelector('input').value:null);d.remove()};d.showModal()})};
 function lock(){if(!localStorage.getItem(V)||unlocked)return;const x=document.createElement('div');x.id='nordLock';x.style='position:fixed;inset:0;background:#0b1220f5;z-index:9999;display:grid;place-items:center;padding:20px;font:14px system-ui;color:#172033';x.innerHTML='<div style="background:white;border-radius:18px;padding:24px;width:min(390px,100%)"><h2>Desbloquejar Nord</h2><p>Introdueix la contrasenya pròpia de l’aplicació per desxifrar la cartera.</p><input id="nordUnlockUser" placeholder="Usuari" style="width:100%;padding:10px;margin:5px 0;border:1px solid #e6ebf2;border-radius:8px"><input id="nordUnlockPass" type="password" placeholder="Contrasenya" style="width:100%;padding:10px;margin:5px 0;border:1px solid #e6ebf2;border-radius:8px"><button id="nordUnlock" style="padding:10px 14px;border:0;border-radius:8px;background:#3268e9;color:white;margin-top:8px">Obrir cartera</button><p id="nordUnlockStatus" style="color:#e0525e"></p></div>';document.body.appendChild(x);document.getElementById('nordUnlock').onclick=async()=>{try{const v=JSON.parse(localStorage.getItem(V)),plain=await decrypt(v,document.getElementById('nordUnlockPass').value);const state=JSON.parse(plain);if((state.nordUser||v.user)!==nordUnlockUser.value.trim())throw Error();const latest=read();if(Array.isArray(latest.tx)&&Array.isArray(latest.wallets)){latest.nordUser=state.nordUser||v.user;const updated=await encrypt(JSON.stringify(latest),nordUnlockPass.value);localStorage.setItem(V,JSON.stringify({user:latest.nordUser,...updated}));write(latest)}else write(state);sessionStorage.setItem('nord-unlocked','1');location.reload()}catch(e){document.getElementById('nordUnlockStatus').textContent='Usuari o contrasenya incorrectes.'}}}
 function addSecurity(){const page=document.getElementById('n2settings');if(!page||document.getElementById('n2securityPanel'))return;const p=document.createElement('div');p.id='n2securityPanel';p.className='n2panel';p.innerHTML='<h2>Accés local a aquest navegador</h2><p class="n2muted">Configura l’usuari i la contrasenya per obrir Nord en aquest navegador. No canvia la contrasenya del Sheet.</p><div class="n2form"><div class="n2field"><label>Usuari de Nord</label><input id="nordUser" placeholder="Nom d’usuari propi"></div><div class="n2field"><label>Nova contrasenya</label><input id="nordPass" type="password" placeholder="Contrasenya llarga"></div><div class="n2field"><label>Repetir contrasenya</label><input id="nordPass2" type="password"></div></div><p><button class="n2btn n2primary" id="nordProtect">Desar accés local</button></p><p id="nordSecurityStatus" class="n2note">'+(localStorage.getItem(V)?'Protecció activa.':'Protecció encara no activada.')+'</p>';page.appendChild(p);document.getElementById('nordProtect').onclick=async()=>{const pass=nordPass.value;if(!pass||pass!==nordPass2.value){nordSecurityStatus.textContent='Les contrasenyes no coincideixen.';return}const x=read();x.nordUser=nordUser.value||'Usuari';write(x);const v=await encrypt(JSON.stringify(x),pass);localStorage.setItem(V,JSON.stringify({user:x.nordUser,...v}));sessionStorage.setItem('nord-unlocked','1');nordSecurityStatus.textContent='Protecció activada. Les dades quedaran xifrades al proper bloqueig.'}}
-new MutationObserver(()=>setTimeout(addSecurity,0)).observe(document.body,{subtree:true,childList:true});setTimeout(()=>{lock();addSecurity()},120)})()
+new MutationObserver(()=>setTimeout(addSecurity,0)).observe(document.body,{subtree:true,childList:true});setTimeout(()=>{addSecurity()},120)})()
 </script>
 <script>
 
@@ -590,7 +590,7 @@ function enhance(){hideDuplicateAndMoveDirectory();walletButtons();resetOptions(
    if(!fresh||!csv)return;
    var parent=fresh.parentElement,group=parent.querySelector(':scope > .n2actiongroup');
    if(!group){group=document.createElement('span');group.className='n2actiongroup';parent.insertBefore(group,fresh)}
-   group.append(fresh,csv);
+   if(fresh.parentElement!==group)group.appendChild(fresh);if(csv.parentElement!==group)group.appendChild(csv);
    var old=csv.closest('.n2csvtoolbar');
    if(old&&old!==group)old.remove();
  }
@@ -611,5 +611,12 @@ function enhance(){hideDuplicateAndMoveDirectory();walletButtons();resetOptions(
  polish();
  new MutationObserver(function(){setTimeout(polish,0)}).observe(document.body,{childList:true,subtree:true});
  setTimeout(polish,250);
+})();
+</script>
+
+<script id="n2-login-free-v6">
+(function(){
+  document.getElementById('nordLock')?.remove();
+  document.body.classList.add('private');
 })();
 </script>
