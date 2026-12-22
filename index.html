@@ -570,3 +570,46 @@ function enhance(){hideDuplicateAndMoveDirectory();walletButtons();resetOptions(
   setTimeout(ensure,250);
 })();
 </script>
+
+<style id="n2-layout-polish-v5">
+#nord2{align-items:stretch!important}
+#nord2 .n2side{min-height:100vh;height:100vh;position:sticky;top:0;align-self:stretch}
+#nord2 .n2main{align-self:stretch!important}
+#nord2 .n2top>div:last-child{gap:5px!important}
+#nord2 .n2btn{padding:8px 11px}
+#nord2 .n2actiongroup{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#nord2 #n2cash .n2head,#nord2 #n2tx .n2head{align-items:flex-start!important;margin-bottom:12px}
+#nord2 #n2cash .n2csvtoolbar{margin:0!important}
+@media(max-width:600px){#nord2 .n2side{height:auto;min-height:0;position:static}#nord2 .n2top>div:last-child{gap:5px!important}}
+</style>
+<script id="n2-layout-polish-v5">
+(function(){
+ function textButton(page,needle){return [...(page?.querySelectorAll('button')||[])].find(b=>b.textContent.includes(needle))}
+ function groupButtons(page,newId,needle){
+   var fresh=page?.querySelector('#'+newId),csv=textButton(page,'Carregar CSV');
+   if(!fresh||!csv)return;
+   var parent=fresh.parentElement,group=parent.querySelector(':scope > .n2actiongroup');
+   if(!group){group=document.createElement('span');group.className='n2actiongroup';parent.insertBefore(group,fresh)}
+   group.append(fresh,csv);
+   var old=csv.closest('.n2csvtoolbar');
+   if(old&&old!==group)old.remove();
+ }
+ function removeUnusedSecurity(){
+   var settings=document.getElementById('n2settings');if(!settings)return;
+   var local=[...settings.querySelectorAll('h2')].find(h=>h.textContent.includes('Accés local'));
+   if(local)(local.closest('.n2panel')||local.parentElement?.parentElement)?.remove();
+   var pass=[...settings.querySelectorAll('button')].find(b=>b.textContent.includes('empremta')||b.textContent.includes('passkey'));
+   if(pass)(pass.closest('.n2field')||pass.parentElement)?.remove();
+ }
+ function polish(){
+   var inv=document.getElementById('n2invest'),cash=document.getElementById('n2cash'),tx=document.getElementById('n2tx');
+   groupButtons(inv,'n2newinv','Carregar CSV');
+   groupButtons(cash,'n2goal','Carregar CSV');
+   groupButtons(tx,'n2newtx','Carregar CSV');
+   removeUnusedSecurity();
+ }
+ polish();
+ new MutationObserver(function(){setTimeout(polish,0)}).observe(document.body,{childList:true,subtree:true});
+ setTimeout(polish,250);
+})();
+</script>
