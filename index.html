@@ -623,3 +623,34 @@ function enhance(){hideDuplicateAndMoveDirectory();walletButtons();resetOptions(
 <script id="n2-observers-disabled-v7">/* observers that caused a layout loop are intentionally disabled */</script>
 <script id="n2-final-dates-v10">(function(){function d(x){return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}function setDates(){var f=document.getElementById("n2from"),t=document.getElementById("n2to");if(!f||!t||f.value||t.value)return;var n=new Date();f.value=d(new Date(n.getFullYear(),n.getMonth(),1));t.value=d(n);f.dispatchEvent(new Event("input",{bubbles:true}));t.dispatchEvent(new Event("input",{bubbles:true}));f.dispatchEvent(new Event("change",{bubbles:true}));t.dispatchEvent(new Event("change",{bubbles:true}))}function later(){setTimeout(setDates,400);setTimeout(setDates,1000)}document.querySelectorAll("[data-n2="tx"]").forEach(function(b){b.addEventListener("click",later)});later()})();</script>
 <style id="n2-alignment-v11">#nord2 #n2cash .n2panel,#nord2 #n2tx .n2panel{position:relative}#nord2 #n2cash .n2head,#nord2 #n2tx .n2head{align-items:flex-start!important;margin-bottom:12px!important}#nord2 #n2cash .n2head>div:first-child,#nord2 #n2tx .n2head>div:first-child{min-width:0}#nord2 #n2cash .n2head .n2actiongroup,#nord2 #n2tx .n2head .n2actiongroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#nord2 #n2cash .n2head .n2actiongroup .n2btn,#nord2 #n2tx .n2head .n2actiongroup .n2btn{white-space:nowrap}#nord2 #n2settings #n2settingsform .n2field:first-of-type,#nord2 #n2user{display:none!important}@media(max-width:700px){#nord2 #n2cash .n2head,#nord2 #n2tx .n2head{gap:8px;flex-wrap:wrap}#nord2 #n2cash .n2head .n2actiongroup,#nord2 #n2tx .n2head .n2actiongroup{width:100%;justify-content:flex-end}}</style><script id="n2-alignment-v11-script">(function(){function align(id,actionId){var p=document.getElementById(id),h=p&&p.querySelector(".n2head"),a=p&&p.querySelector("#"+actionId),c=p&&p.querySelector(".n2csvtoolbar");if(!h||!a||!c||!c.querySelector("button"))return;var g=a.parentElement;if(!g.classList.contains("n2actiongroup")){g=document.createElement("span");g.className="n2actiongroup";a.parentNode.insertBefore(g,a);g.appendChild(a)}var b=c.querySelector("button");if(b.parentElement!==g)g.appendChild(b);c.remove()}function later(){setTimeout(function(){align("n2cash","n2goal");align("n2tx","n2newtx")},120)}document.querySelectorAll("[data-n2="cash"],[data-n2="tx"]").forEach(function(b){b.addEventListener("click",later)});later()})();</script>
+<script id="n2-alignment-v12">
+(function(){
+  function align(id,actionId){
+    var p=document.getElementById(id),
+        a=p&&p.querySelector("#"+actionId),
+        c=p&&p.querySelector(".n2csvtoolbar");
+    if(!a||!c)return;
+    var g=a.parentElement;
+    if(!g.classList.contains("n2actiongroup")){
+      g=document.createElement("span");
+      g.className="n2actiongroup";
+      a.parentNode.insertBefore(g,a);
+      g.appendChild(a)
+    }
+    var b=c.querySelector("button");
+    if(b&&b.parentElement!==g)g.appendChild(b);
+    c.remove()
+  }
+  function later(){
+    [250,700,1400].forEach(function(ms){
+      setTimeout(function(){
+        align("n2cash","n2goal");
+        align("n2tx","n2newtx")
+      },ms)
+    })
+  }
+  document.querySelectorAll("[data-n2=\"cash\"],[data-n2=\"tx\"]")
+    .forEach(function(b){b.addEventListener("click",later)});
+  later()
+})();
+</script>
