@@ -497,3 +497,76 @@ function resetOptions(){const p=document.getElementById('n2resetPanel');if(!p||d
 document.addEventListener('input',e=>{if(e.target.closest('#n2settingsform,#n2drivePanel'))e.target.classList.add('n2dirty')});
 function enhance(){hideDuplicateAndMoveDirectory();walletButtons();resetOptions()}new MutationObserver(()=>setTimeout(enhance,0)).observe(document.body,{subtree:true,childList:true});setTimeout(enhance,250)})()
 </script>
+
+<style id="n2-distribution-fix-v4">
+#nord2{align-items:flex-start!important;min-height:100vh}
+#nord2 .n2main{padding-top:18px!important;margin-top:0!important;align-self:flex-start!important}
+#nord2 .n2top{margin-top:0!important}
+#nord2 .n2aux-panel{display:none!important}
+#nord2 #n2invest .n2head{align-items:center}
+#nord2 #n2invest .n2head>div:last-child{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#nord2 #n2investCsv{white-space:nowrap}
+#n2quickModal{position:fixed;inset:0;background:#17203388;display:none;place-items:center;padding:18px;z-index:100}
+#n2quickModal.open{display:grid}
+#n2quickModal .n2quickbox{background:#fff;border-radius:16px;padding:20px;width:min(760px,100%);max-height:88vh;overflow:auto;box-shadow:0 18px 60px #17203340}
+#n2quickModal .n2quickhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+#n2quickModal .n2quickhead h2{margin:0}
+#n2quickModal .n2quickcontent{border-top:1px solid #e6ebf2;padding-top:14px}
+#nord2 #n2quoteShortcut,#nord2 #n2settingsShortcut{min-width:42px;padding-inline:10px}
+@media(max-width:900px){#nord2 .n2top{gap:10px}#nord2 .n2top>div:last-child{flex-wrap:wrap}#n2quickModal{padding:10px}}
+</style>
+<script id="n2-distribution-fix-v4">
+(function(){
+  function button(id,text,title){
+    var b=document.createElement('button');b.id=id;b.className='n2btn';b.type='button';b.textContent=text;b.title=title;b.setAttribute('aria-label',title);return b;
+  }
+  function ensureModal(){
+    if(document.getElementById('n2quickModal')) return document.getElementById('n2quickModal');
+    var m=document.createElement('div');m.id='n2quickModal';m.innerHTML='<div class="n2quickbox" role="dialog" aria-modal="true"><div class="n2quickhead"><h2 id="n2quickTitle"></h2><button class="n2btn n2closequick" type="button" aria-label="Tancar">×</button></div><div id="n2quickContent" class="n2quickcontent"></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener('click',function(e){if(e.target===m||e.target.closest('.n2closequick'))m.classList.remove('open')});
+    return m;
+  }
+  function openQuotes(){
+    var m=ensureModal(),original=document.querySelector('#n2invest .n2aux-panel'),content=document.getElementById('n2quickContent');
+    document.getElementById('n2quickTitle').textContent='Cotitzacions i posicions';
+    content.innerHTML='';
+    if(original){
+      var copy=original.cloneNode(true);
+      copy.classList.remove('n2aux-panel');
+      copy.querySelectorAll('#marketRefresh,#marketConfig').forEach(function(b){
+        var id=b.id;
+        b.onclick=function(){document.querySelector('#n2invest #'+id)?.click()};
+      });
+      content.appendChild(copy);
+    }else content.innerHTML='<p class="n2muted">Les cotitzacions es mostraran aquí.</p>';
+    m.classList.add('open');
+  }
+  function openSettings(){
+    var m=ensureModal(),content=document.getElementById('n2quickContent');
+    document.getElementById('n2quickTitle').textContent='Configuració ràpida';
+    content.innerHTML='<div class="n2toolbar"><button class="n2btn n2primary" id="n2openSettings">⚙ Obrir configuració</button><button class="n2btn" id="n2openMarketConfig">📈 Configurar cotitzacions</button></div><p class="n2muted">Les opcions avançades continuen disponibles al menú lateral de configuració.</p>';
+    content.querySelector('#n2openSettings').onclick=function(){m.classList.remove('open');document.querySelector('[data-n2="settings"]')?.click()};
+    content.querySelector('#n2openMarketConfig').onclick=function(){m.classList.remove('open');document.querySelector('#n2invest #marketConfig')?.click()};
+    m.classList.add('open');
+  }
+  function ensure(){
+    var top=document.querySelector('#nord2 .n2top>div:last-child');
+    if(top){
+      if(!document.getElementById('n2quoteShortcut')){var q=button('n2quoteShortcut','📈','Cotitzacions i posicions');q.onclick=openQuotes;top.insertBefore(q,top.querySelector('#privacyToggle')||null)}
+      if(!document.getElementById('n2settingsShortcut')){var s=button('n2settingsShortcut','⚙','Configuració ràpida');s.onclick=openSettings;top.appendChild(s)}
+    }
+    var invest=document.getElementById('n2invest'),aux=invest?.querySelector('.n2panel');
+    if(aux){aux.classList.add('n2aux-panel')}
+    var newBtn=document.getElementById('n2newinv');
+    if(newBtn&&!document.getElementById('n2investCsv')){
+      var csv=button('n2investCsv','↥ Carregar CSV','Carregar CSV d’inversions o flux de caixa');
+      csv.onclick=function(){document.getElementById('n2import')?.click()};
+      newBtn.parentElement.appendChild(csv);
+    }
+  }
+  ensure();
+  new MutationObserver(function(){setTimeout(ensure,0)}).observe(document.body,{childList:true,subtree:true});
+  setTimeout(ensure,250);
+})();
+</script>
