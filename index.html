@@ -396,6 +396,29 @@ async function resolveSymbols(ids,issues){
  }
  return [...codes].flatMap(([id,options])=>options.map(code=>[id,code,eurListings.has(id.toUpperCase())]));
 }
+// Tradegate's refresh response has no currency: restrict it to verified EUR listings.
+const tradegateEUR=new Set(["IE00B3WJKG14","IE00B6R52259","IE00BGV5VN51","IE000M7V94E1","IE00B4ND3602","IE00BM67HK77","IE00BF4RFH31"]);
+async function tradegateQuote(id){
+ const isin=id.toUpperCase();
+ if(!tradegateEUR.has(isin))return null;
+ const response=await fetch('https://www.tradegatebsx.com/refresh.php?isin='+isin,{
+   credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(10000)
+ });
+ if(!response.ok)throw Error('HTTP '+response.status);
+ const data=await response.json();
+ const decimal=value=>{
+   if(typeof value==='number')return value;
+   const str=String(value).trim();
+   return /^\d+(?:[.,]\d+)?$/.test(str)?Number(str.replace(',','.')):NaN;
+ };
+ const price=decimal(data.last),low=decimal(data.low),high=decimal(data.high);
+ if(!Number.isFinite(price)||price<=0||!(decimal(data.executions)>0)||
+    !(low>0&&low<=price&&price<=high&&Number.isFinite(high)))throw Error('sense últim preu verificable');
+ const now=new Date();
+ return {price,raw:price,currency:'EUR',rate:1,symbol:eurListings.get(isin),
+   provider:'Tradegate',date:now.toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),
+   tradeTime:'',checkedAt:now.toISOString()};
+}
 async function refreshSheetQuotes(){
  if(quoting)return;
  const button=q('n2quoteShortcut'),status=q('quoteResult');
@@ -409,20 +432,28 @@ async function refreshSheetQuotes(){
    const folder=dataFolder();
    status.setAttribute('role','status');
    S.marketQuotes??={};
-   let done=0;
+   let done=0,viaTradegate=0;
    const summary=()=>updated.size+' de '+total+' actualitzats · '+(done-updated.size)+' sense actualitzar · '+(total-done)+(total-done===1?' pendent':' pendents');
    const details=()=>[...issues].map(([id,why])=>id+' ('+why+')').join(' · ');
    try{
      for(let i=0;i<total;i+=4){
        const group=ids.slice(i,i+4);
-       const progress=phase=>report('Google Finance: '+summary()+'. '+phase+': '+group.join(', '));
+       const progress=phase=>report('Cotitzacions: '+summary()+'. '+phase+': '+group.join(', '));
        progress('Cercant símbols');
        const mapped=await resolveSymbols(group,issues);
        for(const id of group)if(!mapped.some(([key])=>key===id)&&!issues.has(id))issues.set(id,'sense símbol');
-       progress('Consultant');
+       progress('Consultant Google Finance');
        const quotes=mapped.length?await window.nordGoogleQuotes(mapped,folder,issues,(attempt,count)=>{
          progress('Consulta '+attempt+'/6 · '+count+' amb preu en aquest grup');
        }):{};
+       const missing=group.filter(id=>!quotes[id]&&tradegateEUR.has(id.toUpperCase()));
+       if(missing.length){
+         report('Tradegate: '+summary()+'. Consultant: '+missing.join(', '));
+         await Promise.all(missing.map(async id=>{
+           try{quotes[id]=await tradegateQuote(id)}
+           catch(error){issues.set(id,'Google sense preu · Tradegate: '+error.message)}
+         }));
+       }
        let changed=false;
        for(const id of group){
          const quote=quotes[id],previous=S.marketQuotes[id];
@@ -430,14 +461,15 @@ async function refreshSheetQuotes(){
          if(previous?.tradeTime&&(!quote.tradeTime||previous.tradeTime>quote.tradeTime)){
            issues.set(id,'sense hora o preu anterior al desat');continue
          }
+         if(quote.provider==='Tradegate')viaTradegate++;
          issues.delete(id);
          S.marketQuotes[id]=quote;updated.add(id);changed=true;
        }
        done+=group.length;
        if(changed){save();render()}
      }
-     report('Google Finance · Consulta acabada: '+summary()+'. '+details());
-   }catch(error){report('Google Finance · Consulta interrompuda: '+summary()+'. '+error.message+' '+details())}
+     report('Consulta acabada: '+summary()+'. Google Finance: '+(updated.size-viaTradegate)+' · Tradegate: '+viaTradegate+'. '+details());
+   }catch(error){report('Cotitzacions · Consulta interrompuda: '+summary()+'. '+error.message+' '+details())}
  }finally{quoting=false;button.disabled=false}
 }
 function dataFolder(){return q('driveDirectoryUrl')?.value.trim()??S.driveDirectoryUrl??''}
