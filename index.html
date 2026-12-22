@@ -308,13 +308,13 @@ function positionDetail(id){
 function holdingsPanel(search='',kind='',wallet=''){
  const rows=holdings().filter(p=>(!wallet||p.w===wallet)&&(!kind||p.kind===kind)&&[p.name,p.id].join(' ').toLowerCase().includes(search)).sort((a,b)=>currentValue(b)-currentValue(a));
  if(!rows.length)return '<p>No hi ha posicions obertes.</p>';
- return '<table class="n2table"><thead><tr>'+['Actiu / ISIN','Cartera','Unitats','Cost mitjà','Cost total','Preu','Data i hora · origen','Valor','Resultat latent'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(p=>{
-   const quote=S.marketQuotes?.[p.id],online=quote&&quote.date>=p.date,price=online?quote.price:p.price;
+ return '<table class="n2table"><thead><tr>'+['Actiu / ISIN','Cartera','Unitats','Cost mitjà','Cost total','Cotització','Data i hora · origen','Valor','Resultat latent'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(p=>{
+   const quote=S.marketQuotes?.[p.id],online=quote&&quote.date>=p.date,price=online?quote.price:null;
    const cost=p.known&&p.units>0,value=price&&p.units?price*p.units:null,gain=cost&&value!=null?value-p.cost:null;
    return `<tr><td><button class="n2btn" data-position="${E(p.id)}">${E(p.name||p.id)}</button><small>${isIsin(p.id)?E(p.id):''}</small></td>
    <td>${E(WN(p.w))}</td><td>${p.units?p.units.toLocaleString('ca-ES',{maximumFractionDigits:10}):'—'}</td>
    <td>${cost?M(p.cost/p.units):'—'}</td><td>${cost?M(p.cost):'—'}</td><td>${price?M(price):'—'}</td>
-   <td>${online?quoteLabel(quote):price?E(operationTime(p))+'<small>Preu de l’operació · sense cotització posterior</small>':'Sense preu'}</td><td>${value!=null?M(value):'—'}</td><td>${signed(gain,M)} ${gain!=null&&p.cost>0?signed(gain/p.cost):''}</td></tr>`
+   <td>${online?quoteLabel(quote):p.price?E(operationTime(p))+'<small>Última operació · sense cotització posterior</small>':'Sense preu'}</td><td>${value!=null?M(value):'—'}</td><td>${signed(gain,M)} ${gain!=null&&p.cost>0?signed(gain/p.cost):''}</td></tr>`
  }).join('')+'</tbody></table>';
 }
 function operationTime(p){
@@ -343,10 +343,28 @@ function configureMarket(){
  }catch{button.textContent='No disponible · reintentar';button.disabled=false}}}
  dlg.onclose=()=>{if(dlg.returnValue==='save'){quoteKey=dlg.querySelector('[type=password]').value.trim();S.marketSymbols??={};dlg.querySelectorAll('[data-market]').forEach((el,i)=>S.marketSymbols[ids[i].id]=el.value.trim());save();refreshMarket()}dlg.remove()};dlg.showModal()
 }
-async function resolveSymbols(ids){
+// ISIN → EUR listings (Deutsche Börse). Never substitute a transaction price.
+const eurListings=new Map(Object.entries({
+ "IE00B3WJKG14": "QDVE",
+ "US0378331005": "APC",
+ "IE00B6R52259": "IUSQ",
+ "IE00BGV5VN51": "XAIX",
+ "IE000M7V94E1": "NUKL",
+ "US2546871060": "WDP",
+ "IE00B4ND3602": "PPFB",
+ "KYG9830T1067": "3CP",
+ "CNE100000296": "BY6",
+ "DE0007164600": "SAP",
+ "IE00BM67HK77": "XDWH",
+ "US5949181045": "MSF",
+ "IE00BF4RFH31": "IUSN"
+}));
+async function resolveSymbols(ids,issues){
  const codes=new Map(),jobs=[],venues={XETR:'ETR',XFRA:'FRA',XAMS:'AMS',XMIL:'BIT',XPAR:'EPA',XMAD:'BME',XNAS:'NASDAQ',XNYS:'NYSE'};
  const valid=/^[A-Z0-9._-]+:[A-Z0-9._-]+$/;
  for(const id of ids){
+   const ticker=eurListings.get(id.toUpperCase());
+   if(ticker){codes.set(id,[ticker+':ETR',ticker+':FRA']);continue}
    const code=String(S.marketSymbols?.[id]||id).trim().toUpperCase();
    if(valid.test(code)){
      const [a,b]=code.split(':'),markets=Object.values(venues);
@@ -361,9 +379,9 @@ async function resolveSymbols(ids){
    const batch=jobs.slice(i,i+10).filter(job=>(codes.get(job.id)?.length||0)<3);
    if(!batch.length)continue;
    try{
-     const response=await fetch('https://api.openfigi.com/v3/mapping',{method:'POST',headers:{'Content-Type':'application/json'},
+     const response=await fetch('https://api.openfigi.com/v3/mapping',{method:'POST',signal:AbortSignal.timeout(12000),headers:{'Content-Type':'application/json'},
        body:JSON.stringify(batch.map(({id,micCode})=>({idType:'ID_ISIN',idValue:id.toUpperCase(),micCode,currency:['XNAS','XNYS'].includes(micCode)?'USD':'EUR'})))});
-     if(!response.ok)break;
+     if(!response.ok)throw Error('OpenFIGI HTTP '+response.status);
      const results=await response.json();
      batch.forEach(({id,micCode},j)=>{
        const tickers=[...new Set((results[j]?.data||[]).map(x=>x.ticker).filter(Boolean))];
@@ -371,9 +389,12 @@ async function resolveSymbols(ids){
        const options=codes.get(id)||[];
        if(options.length<3&&!options.includes(code)&&tickers.length===1&&valid.test(code))codes.set(id,[...options,code]);
      });
-   }catch{break}
+   }catch(error){
+     for(const {id} of jobs.slice(i))if(!codes.has(id))issues.set(id,error.message);
+     break
+   }
  }
- return [...codes].flatMap(([id,options])=>options.map(code=>[id,code]));
+ return [...codes].flatMap(([id,options])=>options.map(code=>[id,code,eurListings.has(id.toUpperCase())]));
 }
 async function refreshSheetQuotes(){
  if(quoting)return;
@@ -384,21 +405,40 @@ async function refreshSheetQuotes(){
    const ids=[...new Set(holdings().map(p=>p.id).filter(Boolean))];
    if(!ids.length)return report('No hi ha posicions obertes.');
    if(!window.nordQuoteConnected?.())return report('Connecta amb Google a Configuració per actualitzar les cotitzacions.');
-   report('Cercant els símbols de '+ids.length+' actius…');
-   const mapped=await resolveSymbols(ids);
-   if(!mapped.length)return report('No s’han resolt els ISIN. Revisa les equivalències de mercat a Inversions.');
-   report('Consultant Google Finance…');
-   const quotes=await window.nordGoogleQuotes(mapped,dataFolder());
+   const issues=new Map(),updated=new Set(),total=ids.length;
+   const folder=dataFolder();
+   status.setAttribute('role','status');
    S.marketQuotes??={};
-   for(const [id,quote] of Object.entries(quotes)){
-     const previous=S.marketQuotes[id];
-     if(previous?.tradeTime&&(!quote.tradeTime||previous.tradeTime>quote.tradeTime)){delete quotes[id];continue}
-     S.marketQuotes[id]=quote;
-   }
-   save();render();
-   const pending=ids.filter(id=>!quotes[id]);
-   report('Google Finance: '+Object.keys(quotes).length+' de '+ids.length+' actius actualitzats.'+(pending.length?' Pendents: '+pending.join(', ')+'. Revisa les equivalències a Inversions.':''));
- }catch(error){report(error.message)}finally{quoting=false;button.disabled=false}
+   let done=0;
+   const summary=()=>updated.size+' de '+total+' actualitzats · '+(done-updated.size)+' sense actualitzar · '+(total-done)+(total-done===1?' pendent':' pendents');
+   const details=()=>[...issues].map(([id,why])=>id+' ('+why+')').join(' · ');
+   try{
+     for(let i=0;i<total;i+=4){
+       const group=ids.slice(i,i+4);
+       const progress=phase=>report('Google Finance: '+summary()+'. '+phase+': '+group.join(', '));
+       progress('Cercant símbols');
+       const mapped=await resolveSymbols(group,issues);
+       for(const id of group)if(!mapped.some(([key])=>key===id)&&!issues.has(id))issues.set(id,'sense símbol');
+       progress('Consultant');
+       const quotes=mapped.length?await window.nordGoogleQuotes(mapped,folder,issues,(attempt,count)=>{
+         progress('Consulta '+attempt+'/6 · '+count+' amb preu en aquest grup');
+       }):{};
+       let changed=false;
+       for(const id of group){
+         const quote=quotes[id],previous=S.marketQuotes[id];
+         if(!quote){if(!issues.has(id))issues.set(id,'sense resposta');continue}
+         if(previous?.tradeTime&&(!quote.tradeTime||previous.tradeTime>quote.tradeTime)){
+           issues.set(id,'sense hora o preu anterior al desat');continue
+         }
+         issues.delete(id);
+         S.marketQuotes[id]=quote;updated.add(id);changed=true;
+       }
+       done+=group.length;
+       if(changed){save();render()}
+     }
+     report('Google Finance · Consulta acabada: '+summary()+'. '+details());
+   }catch(error){report('Google Finance · Consulta interrompuda: '+summary()+'. '+error.message+' '+details())}
+ }finally{quoting=false;button.disabled=false}
 }
 function dataFolder(){return q('driveDirectoryUrl')?.value.trim()??S.driveDirectoryUrl??''}
 async function refreshMarket(){
@@ -514,11 +554,11 @@ function id(v){let m=String(v||'').match(/\/d\/([\w-]+)/);return m?m[1]:String(v
 async function connect(){let st=document.getElementById('driveStatus'),cid=document.getElementById('driveClientId').value.trim();if(!cid){st.textContent='Introdueix el Client ID de Google Cloud.';return}if(location.protocol==='file:'){st.textContent='Per connectar Drive, obre Nord a GitHub Pages, no el fitxer local.';return}try{await gis();let s=data();s.driveDirectoryUrl=driveDirectoryUrl.value.trim();s.driveTransactionsName=driveTransactionsName.value.trim()||'Cartera';s.googleClientId=cid;save(s);tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive.file',callback:async r=>{if(r.error){disconnected('Google: autorització fallida');st.textContent='Autorització cancel·lada: '+r.error;return}accessToken=r.access_token;driveSync.disabled=false;st.textContent='Google connectat.';badge('driveOAuthStatus','ok','Google: connectat');clearTimeout(expiry);expiry=setTimeout(()=>disconnected('Google: sessió caducada. Torna a connectar.'),Number(r.expires_in||3600)*1000);st.textContent='Tria Pujar al Sheet per desar o Recuperar per obrir la còpia.';await transfer(true)}});tokenClient.requestAccessToken({prompt:'consent'})}catch(e){disconnected('Google: connexió fallida');st.textContent='No s’ha pogut carregar Google Identity Services.'}}
 let transferring=false;
 window.nordQuoteConnected=()=>!!accessToken;
-window.nordGoogleQuotes=async (mapped,folderUrl)=>{
+window.nordGoogleQuotes=async (mapped,folderUrl,issues,onProgress)=>{
  if(!accessToken)throw Error('Connecta Google des de Configuració i torna a actualitzar les cotitzacions.');
  const folder=folderUrl.match(/\/folders\/([\w-]+)/)?.[1];if(!folder)throw Error('Indica la URL de la carpeta de Drive.');
  const headers={Authorization:'Bearer '+accessToken,'Content-Type':'application/json'};
- async function request(url,method='GET',body){const r=await fetch(url,{method,headers,body:body&&JSON.stringify(body)}),j=await r.json();if(!r.ok)throw Error(j.error?.message||'Error de Google');return j}
+ async function request(url,method='GET',body){const r=await fetch(url,{method,headers,body:body&&JSON.stringify(body),signal:AbortSignal.timeout(20000)}),j=await r.json();if(!r.ok)throw Error(j.error?.message||'Error de Google');return j}
  const drive='https://www.googleapis.com/drive/v3/files',name='Nord - Cotitzacions';
  const params=new URLSearchParams({q:"'"+folder+"' in parents and trashed=false and name='"+name+"' and mimeType='application/vnd.google-apps.spreadsheet'",fields:'files(id,appProperties)'});
  let files=(await request(drive+'?'+params)).files||[];
@@ -535,20 +575,21 @@ window.nordGoogleQuotes=async (mapped,folderUrl)=>{
    const gf=attr=>'=GOOGLEFINANCE("'+symbol+'"'+(attr?separator+'"'+attr+'"':'')+')';
    return [symbol,gf(),gf('currency'),gf('tradetime'),'=GOOGLEFINANCE("CURRENCY:"&C'+(i+1)+'&"EUR")'];
  });
- const ids=new Set(mapped.map(([key])=>key)),found=Object.create(null),issues=new Set();
+ const ids=new Set(mapped.map(([key])=>key)),found=Object.create(null);
  const positive=n=>Number.isFinite(n)&&n>0;
  await request(base+'?valueInputOption=USER_ENTERED','PUT',{values:matrix});
  try{
-   for(let attempt=0;attempt<10;attempt++){
+   for(let attempt=0;attempt<6;attempt++){
      if(attempt)await new Promise(r=>setTimeout(r,2000));
      const rows=(await request(base+'?valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER')).values||[];
-     issues.clear();
+
      rows.forEach(([symbol,raw,currency,serial,fx],i)=>{
        if(symbol!==matrix[i]?.[0])return;
        const [key]=mapped[i],rate=currency==='EUR'?1:fx;
-       if(!positive(raw)){issues.add('preu '+String(raw??'pendent'));return}
-       if(!/^[A-Z]{3}$/.test(currency||'')||currency==='GBX'){issues.add('divisa '+String(currency??'pendent'));return}
-       if(!positive(rate)||!positive(raw*rate)){issues.add('canvi '+currency+'/EUR pendent');return}
+       if(!positive(raw)){if(!issues.has(key))issues.set(key,'sense preu: '+String(raw??'sense resposta'));return}
+       if(!/^[A-Z]{3}$/.test(currency||'')||currency==='GBX'){issues.set(key,'divisa no disponible');return}
+       if(mapped[i][2]&&currency!=='EUR'){issues.set(key,'divisa inesperada');return}
+       if(!positive(rate)||!positive(raw*rate)){issues.set(key,'sense canvi '+currency+'/EUR');return}
        const now=new Date(),stamp=Number.isFinite(serial)&&serial>30000&&serial<100000?new Date(Math.round((serial-25569)*86400)*1000).toISOString():'';
        const date=stamp?stamp.slice(0,10):now.toLocaleDateString('sv-SE');
        const tradeTime=stamp?stamp.slice(0,19).replace('T',' ')+' '+zone:'';
@@ -556,10 +597,11 @@ window.nordGoogleQuotes=async (mapped,folderUrl)=>{
        if(prev&&(prev.tradeTime>tradeTime||prev.tradeTime===tradeTime&&prev.symbol!==symbol))return;
        found[key]={price:raw*rate,date,tradeTime,symbol,currency,raw,rate,checkedAt:now.toISOString(),provider:'Google Finance'};
      });
+     onProgress(attempt+1,Object.keys(found).length);
      if(Object.keys(found).length===ids.size&&(attempt>=3||Object.values(found).every(x=>x.tradeTime)))break;
    }
  }finally{await request(base+':clear','POST',{})}
- if(!Object.keys(found).length)throw Error('Google Finance: '+([...issues].slice(0,3).join(' · ')||'sense resposta')+'. Es mantenen els preus anteriors. Revisa les equivalències a Inversions.');
+
  return found
 };
 async function transfer(restore){
