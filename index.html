@@ -1,6 +1,7 @@
 <!doctype html>
-<style>
+<style>@media(min-width:901px){#addMenu{display:contents}#addMenu summary{display:none}#addMenu .n2btn{display:inline-block}#addMenu #n2import,#addMenu #n2new{font-size:0}#addMenu #n2import::after{content:'↥ Importar';font-size:14px}#addMenu #n2new::after{content:'＋ Nova transacció';font-size:14px}}
 .import-dialog{position:fixed;inset:0;background:#17203388;display:none;place-items:center;padding:18px;z-index:10}.import-dialog.open{display:grid}.import-box{width:min(760px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:18px;padding:22px;box-shadow:0 18px 60px #17203340}.import-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.import-head h2{margin:0 0 5px}.import-close{background:#f3f5f8;border-radius:8px;padding:7px 10px}.import-drop{border:2px dashed #cfd8e8;border-radius:14px;padding:24px;text-align:center;margin:18px 0;color:var(--muted)}.import-drop.drag{border-color:var(--blue);background:#eef3ff}.import-status{font-size:13px;margin:12px 0}.import-preview{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:260px}.import-preview table{min-width:650px;margin:0}.import-preview th,.import-preview td{padding:8px 10px;white-space:nowrap;border-bottom:1px solid var(--line);text-align:left;font-size:11px}.import-preview th{background:#f7f9fc;color:var(--muted);position:sticky;top:0}.import-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+@media(min-width:901px){#nord2 details#addMenu{display:contents!important}#nord2 details#addMenu>summary{display:none!important}#nord2 #addMenu .n2btn{display:inline-block}}
 </style>
 <html lang="ca">
 <head>
@@ -93,7 +94,7 @@ window.refreshNord=()=>{Object.assign(S,JSON.parse(localStorage.getItem(K)));ren
 
 function historySeries(scope='invest'){
  const days=new Map(),rows=[],prices=new Map();for(const x of S.tx){if(!days.has(x.d))days.set(x.d,[]);days.get(x.d).push(x)} for(const quote of Object.values(S.marketQuotes||{})){if(!days.has(quote.date))days.set(quote.date,[])}
- let previous=0;return [...days.keys()].sort().map(d=>{
+ let previous=0,contributed=0;return [...days.keys()].sort().map(d=>{
  const events=days.get(d);rows.push(...events);const v=valuation(rows,d),cash=sum(rows,V),invest=scope==='cash'?cash:scope==='both'?v.total:v.total-cash;
  let incoming=0,outgoing=0,unknown=scope!=='cash'&&v.incomplete;
  for(const x of events){const instrument=x.symbol||x.n;if(x.price>0)prices.set(instrument,x.price);let flow=0;if(['buy','sell'].includes(x.t)||x.operation==='dividend')flow=-V(x);
@@ -103,7 +104,9 @@ function historySeries(scope='invest'){
  if(scope==='both'){if(x.t!=='position')flow=trade||distribution||interest?0:V(x)}
  if(flow>0)incoming+=flow;else outgoing-=flow}
  const base=previous+incoming,ratio=base>0?(invest+outgoing)/base:1;previous=invest;
- return {d,total:invest,invest,incoming,outgoing,ratio,unknown,incomplete:scope!=='cash'&&v.incomplete}})
+ for(const x of events){if(scope==='invest'&&x.t==='buy')contributed+=Math.abs(V(x));else if(scope==='invest'&&x.t==='sell')contributed-=Math.abs(V(x));else if(scope==='cash')contributed+=V(x);else if(scope==='both'&&x.t==='income')contributed+=Math.max(0,V(x));}
+ const interest=invest-contributed;
+ return {d,total:invest,invest,contributed,interest,incoming,outgoing,ratio,unknown,incomplete:scope!=='cash'&&v.incomplete}})
 }
 function irr(flows){
  const times=flows.map(f=>(Date.parse(f.d)-Date.parse(flows[0].d))/31536000000);
@@ -113,24 +116,27 @@ function irr(flows){
  for(let i=0;i<90;i++){const mid=(lo+hi)/2;if(npv(lo)*npv(mid)<=0)hi=mid;else lo=mid}return (lo+hi)/2
 }
 const percent=v=>v==null?'—':new Intl.NumberFormat('ca-ES',{style:'percent',maximumFractionDigits:2,signDisplay:'exceptZero'}).format(v);
-function chart(points){
+function chart(points,compound=false){
  if(!points.length)return '<p>Sense dades.</p>';
  if(points.some(p=>p.incomplete))return '<p>Falten unitats o preus per reconstruir el patrimoni.</p>';
- const values=points.map(p=>p.total),low=Math.min(...values),high=Math.max(...values),span=high-low||1;
+ const values=compound?points.flatMap(p=>[p.contributed,p.invest]):points.map(p=>p.total),low=Math.min(...values),high=Math.max(...values),span=high-low||1;
  const start=Date.parse(points[0].d),duration=Date.parse(points.at(-1).d)-start||1;
- const y=v=>195-168*(v-low)/span, path=points.map(p=>(76+600*(Date.parse(p.d)-start)/duration).toFixed(2)+','+y(p.total).toFixed(2)).join(' ');
+ const y=v=>195-168*(v-low)/span, xy=(p,v)=>(76+600*(Date.parse(p.d)-start)/duration).toFixed(2)+','+y(v).toFixed(2),path=points.map(p=>xy(p,p.total)).join(' '),investedPath=points.map(p=>xy(p,p.contributed)).join(' ');
  let grid='';for(let i=0;i<5;i++){const value=low+i*span/4,pos=y(value);grid+='<line x1="75" x2="680" y1="'+pos+'" y2="'+pos+'" stroke="#d7e1eb"/><text x="68" y="'+(pos+4)+'" text-anchor="end">'+Math.round(value).toLocaleString('ca-ES')+' €</text>'}
- const hover=points.map((point,i)=>{const center=d=>76+600*(Date.parse(d)-start)/duration,x=center(point.d),left=i?(center(points[i-1].d)+x)/2:75,right=i+1<points.length?(center(points[i+1].d)+x)/2:680;return '<rect x="'+left+'" y="12" width="'+(right-left)+'" height="185" fill="transparent"><title>'+DN(point.d)+' · '+M(point.total)+'</title></rect>'}).join('');
- return '<svg viewBox="0 0 700 225" width="100%" role="img" aria-label="Patrimoni estimat en euros" style="font:12px system-ui;fill:#41516a">'+grid+'<polygon points="76,195 '+path+' 676,195" fill="#287bd51a"/><polyline points="'+path+'" stroke="#2466c2" stroke-width="2.4" fill="none"/><text x="76" y="218">'+DN(points[0].d)+'</text><text x="676" y="218" text-anchor="end">'+DN(points.at(-1).d)+'</text>'+hover+'</svg>'
+ const hover=points.map((point,i)=>{const center=d=>76+600*(Date.parse(d)-start)/duration,x=center(point.d),left=i?(center(points[i-1].d)+x)/2:75,right=i+1<points.length?(center(points[i+1].d)+x)/2:680;return '<rect x="'+left+'" y="12" width="'+(right-left)+'" height="185" fill="transparent"><title>'+DN(point.d)+' · Valor: '+M(point.total)+(compound?' · Invertit: '+M(point.contributed)+' · Interès: '+M(point.interest):'')+'</title></rect>'}).join('');
+ const extra=compound?'<polyline points="'+investedPath+'" stroke="#e29b20" stroke-width="2.2" fill="none" stroke-dasharray="6 4"/><text x="85" y="18" fill="#2466c2">Valor</text><text x="135" y="18" fill="#b87800">Invertit</text>':'';
+ return '<svg viewBox="0 0 700 225" width="100%" role="img" aria-label="Patrimoni estimat en euros" style="font:12px system-ui;fill:#41516a">'+grid+'<polygon points="76,195 '+path+' 676,195" fill="#287bd51a"/><polyline points="'+path+'" stroke="#2466c2" stroke-width="2.4" fill="none"/>'+extra+'<text x="76" y="218">'+DN(points[0].d)+'</text><text x="676" y="218" text-anchor="end">'+DN(points.at(-1).d)+'</text>'+hover+'</svg>'
 }
 function signed(value,format=percent){return value==null?'—':'<strong class="'+(value>0?'n2up':value<0?'n2down':'')+'">'+format(value)+'</strong>'}
-function monthlyPlot(data,mode){
+function monthlyPlot(data,mode,compound=false){
  const years=[...new Set([...data.keys()].map(k=>k.slice(0,4)))],names=['Gen','Feb','Mar','Abr','Mai','Jun','Jul','Ago','Set','Oct','Nov','Des'];
  const max=Math.max(.001,...[...data.values()].filter(x=>!x.unknown).map(x=>Math.abs(x.factor-1)));
  return '<div style="overflow:auto"><div style="min-width:660px">'+years.map(year=>'<h3>'+year+'</h3><div style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px">'+names.map((name,i)=>{const month=data.get(year+'-'+String(i+1).padStart(2,'0')),rate=month&&!month.unknown?month.factor-1:null;
  const tone=rate==null||rate===0?'#edf1f5':rate>0?'#dbf5e9':'#ffe4df';
  const bar=rate==null?'':'<i style="position:absolute;left:25%;width:50%;height:'+Math.max(1,46*Math.abs(rate)/max)+'%;'+(rate>=0?'bottom':'top')+':50%;background:'+(rate>=0?'#00865b':'#c53c46')+'"></i>';
- return '<div style="text-align:center;font-size:12px"><div>'+name+'</div>'+(mode==='Barres'?'<div style="height:105px;position:relative;background:linear-gradient(transparent 49%,#bcc8d4 50%,transparent 51%)">'+bar+'</div>':'')+'<div style="padding:6px 0;background:'+tone+'">'+signed(rate)+'</div></div>'}).join('')+'</div>').join('')+'</div></div>'
+ const compoundBars=compound&&month?'<div style="height:125px;display:flex;align-items:flex-end;justify-content:center;gap:6px"><div style="position:relative;width:38%;height:100%;display:flex;flex-direction:column;justify-content:flex-end"><span style="font-size:9px">'+M(month.contributed||0)+'</span><i style="display:block;background:#2466c2;height:'+Math.max(2,70*Math.abs(month.contributed||0)/Math.max(1,Math.abs(month.end?.invest||0)))+'%"></i></div><div style="position:relative;width:38%;height:100%;display:flex;flex-direction:column;justify-content:flex-end"><span style="font-size:9px">'+M(month.interest||0)+'</span><i style="display:block;background:#e29b20;height:'+Math.max(2,70*Math.abs(month.interest||0)/Math.max(1,Math.abs(month.end?.invest||0)))+'%"></i></div></div>':'<div style="height:105px;position:relative;background:linear-gradient(transparent 49%,#bcc8d4 50%,transparent 51%)">'+bar+'</div>';
+ const detail=compound&&month?'<div style="font-size:10px;margin-top:3px">('+M(month.interest||0)+')</div>':'';
+ return '<div style="text-align:center;font-size:12px"><div>'+name+'</div>'+(mode==='Barres'?compoundBars:'')+'<div style="padding:6px 0;background:'+tone+'">'+signed(rate)+detail+'</div></div>'}).join('')+'</div>').join('')+'</div></div>'
 }
 function periodMetrics(p,prev,year){
  if(!p.length)return {net:null,twr:null,tir:null,missing:true};
@@ -140,7 +146,7 @@ function periodMetrics(p,prev,year){
 }
 function showEvolution(){
  const dlg=q('n2evolution'),scope=dlg.querySelector('#seriesScope')?.value||'invest',all=historySeries(scope),year=dlg.querySelector('select')?.value||'',mode=dlg.querySelector('#historyMode')?.value||'Línia';
- dlg.innerHTML='<article class="n2panel"><h2>Rendiment de la cartera</h2><div class="n2toolbar"><label>Període <select><option value="">Màxim</option><option value="1D">Dia</option><option value="1W">Setmana</option><option value="1M">Mes</option><option value="3M">3 mesos</option><option value="6M">6 mesos</option><option value="YTD">YTD</option><option value="1Y">1 any</option><option value="5Y">5 anys</option>'+[...new Set(all.map(p=>p.d.slice(0,4)))].reverse().map(y=>'<option>'+y+'</option>').join('')+'</select></label><label>Àmbit <select id="seriesScope"><option value="invest">Inversions</option><option value="cash">Líquid</option><option value="both">Ambdós</option></select></label><label>Vista <select id="historyMode"><option>Línia</option><option>Barres</option><option>Mapa mensual</option></select></label></div><section></section></article>';
+ dlg.innerHTML='<article class="n2panel"><h2>Rendiment de la cartera</h2><div class="n2toolbar"><label>Període <select><option value="">Màxim</option><option value="1D">Dia</option><option value="1W">Setmana</option><option value="1M">Mes</option><option value="3M">3 mesos</option><option value="6M">6 mesos</option><option value="YTD">YTD</option><option value="1Y">1 any</option><option value="5Y">5 anys</option>'+[...new Set(all.map(p=>p.d.slice(0,4)))].reverse().map(y=>'<option>'+y+'</option>').join('')+'</select></label><label>Àmbit <select id="seriesScope"><option value="invest">Inversions</option><option value="cash">Líquid</option><option value="both">Ambdós</option></select></label><label>Vista <select id="historyMode"><option>Línia</option><option>Barres</option><option>Mapa mensual</option></select></label><label><input id="compoundInterest" type="checkbox" checked> Interès compost</label></div><section></section></article>';
  dlg.querySelector('select').value=year;dlg.querySelector('#historyMode').value=mode;dlg.querySelector('#seriesScope').value=scope;
  const draw=()=>{if(dlg.querySelector('#seriesScope').value!==scope){showEvolution();return}
  const period=dlg.querySelector('select').value,out=dlg.querySelector('section'),today=new Date(),date=new Date(today);
@@ -149,10 +155,10 @@ function showEvolution(){
  const year=calendar?period:period?date.toLocaleDateString('sv-SE'):'',end=calendar?period+'-12-31':today.toLocaleDateString('sv-SE');
  const p=all.filter(x=>x.d>=(calendar?year+'-01-01':year)&&x.d<=end);if(!p.length){out.textContent='Sense operacions ni cotitzacions noves en aquest període.';return}
  const {net,twr,tir,missing}=periodMetrics(p,all[all.indexOf(p[0])-1],year);
- const monthly=new Map();for(const point of p){const key=point.d.slice(0,7),month=monthly.get(key)||{factor:1};month.end=point;month.factor*=point.ratio;month.unknown||=point.unknown;monthly.set(key,month)}
+ const monthly=new Map();for(const point of p){const key=point.d.slice(0,7),month=monthly.get(key)||{factor:1};month.end=point;month.interest=point.interest;month.contributed=point.contributed;month.factor*=point.ratio;month.unknown||=point.unknown;monthly.set(key,month)}
 
- const line=dlg.querySelector('#historyMode').value==='Línia';
- out.innerHTML='<h3>'+(line?'Valor estimat de l’àmbit (€)':'Rendiment mensual estimat (%)')+'</h3>'+(line?chart(p.map(x=>({...x,total:x.invest}))):monthlyPlot(monthly,dlg.querySelector('#historyMode').value))+'<p class="n2muted">Estimació amb preus d’operació del CSV. Sense cotitzacions de tancament, els rendiments mensuals poden diferir fins i tot de signe.</p><div class="n2cards"><div class="n2card">Valor al final del període · '+DN(p.at(-1).d)+'<br>'+(!p.at(-1).incomplete?M(p.at(-1).invest):'—')+'</div><div class="n2card">Valor actual · '+DN(all.at(-1).d)+'<br>'+(!all.at(-1).incomplete?M(all.at(-1).invest):'—')+'</div><div class="n2card">Retorn de l’àmbit seleccionat<br>'+signed(net,M)+'</div><div class="n2card">TTWROR acumulat<br>'+signed(twr)+'</div><div class="n2card">TIR anualitzada<br>'+signed(tir)+'</div></div>'+(missing?'<p>Sense valoració suficient: '+p.filter(x=>x.unknown).map(x=>DN(x.d)).join(', ')+'.</p>':'')};
+ const line=dlg.querySelector('#historyMode').value==='Línia',compound=dlg.querySelector('#compoundInterest').checked;
+ out.innerHTML='<h3>'+(line?'Valor estimat de l’àmbit (€)':'Rendiment mensual estimat (%)')+'</h3>'+(line?chart(p.map(x=>({...x,total:x.invest})),compound):monthlyPlot(monthly,dlg.querySelector('#historyMode').value,compound))+'<p class="n2muted">Estimació amb preus d’operació del CSV. Sense cotitzacions de tancament, els rendiments mensuals poden diferir fins i tot de signe.</p><div class="n2cards"><div class="n2card">Valor al final del període · '+DN(p.at(-1).d)+'<br>'+(!p.at(-1).incomplete?M(p.at(-1).invest):'—')+'</div><div class="n2card">Valor actual · '+DN(all.at(-1).d)+'<br>'+(!all.at(-1).incomplete?M(all.at(-1).invest):'—')+'</div><div class="n2card">Retorn de l’àmbit seleccionat<br>'+signed(net,M)+'</div><div class="n2card">TTWROR acumulat<br>'+signed(twr)+'</div><div class="n2card">TIR anualitzada<br>'+signed(tir)+'</div></div>'+(missing?'<p>Sense valoració suficient: '+p.filter(x=>x.unknown).map(x=>DN(x.d)).join(', ')+'.</p>':'')};
  dlg.onchange=draw;draw()
 }
 function sortTable(header){
@@ -408,7 +414,7 @@ async function transfer(restore){
  if(restore){if(!remote)throw Error('El Sheet és buit.');if(!confirm('Substituir les dades locals per la còpia del Sheet?'))return;
  const local=JSON.parse(localStorage.getItem('nord-vault-v1')||'null');delete remote.nordUser;remote.googleSheetId=sheet;remote.driveDirectoryUrl=driveDirectoryUrl.value.trim();remote.driveTransactionsName=preferences.prefix||prefix;if(typeof preferences.user==='string')remote.user=preferences.user;
  if(local){const localPass=await nordVault.password('Confirma la contrasenya local del navegador');if(!localPass)return;await nordVault.decrypt(local,localPass);remote.nordUser=local.user;const sealed=await nordVault.encrypt(JSON.stringify(remote),localPass);localStorage.setItem('nord-vault-v1',JSON.stringify({user:local.user,...sealed}))}
- save(remote);window.refreshNord();badge('driveVaultStatus','ok','Còpia xifrada recuperada.');return}
+localStorage.setItem('nord-v2',JSON.stringify(remote));window.refreshNord();badge('driveVaultStatus','ok','Còpia xifrada recuperada.');return}
 
  if(!confirm('Desar la còpia xifrada al Sheet? Variació respecte a Drive:\n\n'+deltaSummary(remote,state)))return;
  delete state.nordUser;state.googleSheetId=sheet;state.driveDirectoryUrl=driveDirectoryUrl.value.trim();state.driveTransactionsName=prefix;const v=await nordVault.encrypt(JSON.stringify(state),password);
