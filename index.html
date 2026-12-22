@@ -29,7 +29,46 @@
   </main>
 </div><nav class="mobile-nav"><button class="active"><i>⌂</i>Resum</button><button><i>◈</i>Actius</button><button><i>↔</i>Flux</button><button><i>☷</i>Més</button></nav>
 <script>document.querySelectorAll('.periods button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.periods button').forEach(x=>x.classList.remove('active'));b.classList.add('active')});document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active')});if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
-</body>
+
+<style id="n2-layout-csv-fix">
+#nord2 .n2main{padding-top:18px}
+#nord2 .n2top{display:flex!important;position:sticky;top:0;z-index:40;background:#f4f7fb;padding:8px 0 16px;margin-bottom:8px;align-items:flex-start}
+#nord2 .n2top>div:last-child{display:flex!important;align-items:center;gap:8px;flex-wrap:nowrap}
+#nord2 #addMenu{display:inline-block!important;position:relative}
+#nord2 #addMenu>summary{display:block!important;cursor:pointer;list-style:none}
+#nord2 #addMenu>summary::-webkit-details-marker{display:none}
+#nord2 #addMenu .n2btn{display:block!important}
+#nord2 #addMenu>button{display:none!important}
+#nord2 #addMenu[open]>button{display:block!important;position:absolute;right:0;top:calc(100% + 6px);z-index:50;background:#fff;min-width:170px;text-align:left;white-space:nowrap;box-shadow:0 10px 24px #17203322}
+#nord2 .n2csvtoolbar{margin:0 0 12px;display:flex;justify-content:flex-end}
+#nord2 .n2csvtoolbar .n2btn{white-space:nowrap}
+@media(max-width:900px){
+  #nord2 .n2top{position:sticky;top:0;display:flex!important;flex-wrap:wrap;gap:10px;padding-bottom:12px}
+  #nord2 .n2top>div:last-child{display:flex!important;flex-wrap:wrap;gap:6px}
+  #nord2 #addMenu[open]>button{position:fixed;right:12px;top:auto;bottom:72px}
+}
+</style>
+<script id="n2-layout-csv-fix-script">
+(function(){
+  function openCsv(){ document.getElementById('n2import')?.click(); }
+  function addCsvButtons(){
+    ['n2invest','n2cash','n2tx'].forEach(function(id){
+      var page=document.getElementById(id);
+      if(!page || page.querySelector('[data-open-csv]')) return;
+      var panel=page.querySelector('.n2panel');
+      if(!panel) return;
+      var bar=document.createElement('div');
+      bar.className='n2toolbar n2csvtoolbar';
+      bar.innerHTML='<button class="n2btn" type="button" data-open-csv>↥ Carregar CSV</button>';
+      panel.insertBefore(bar,panel.firstChild);
+      bar.querySelector('[data-open-csv]').addEventListener('click',openCsv);
+    });
+  }
+  addCsvButtons();
+  new MutationObserver(addCsvButtons).observe(document.body,{childList:true,subtree:true});
+  setTimeout(addCsvButtons,300);
+})();
+</script></body>
 <section id="importDialog" class="import-dialog" aria-hidden="true"><div class="import-box" role="dialog" aria-modal="true" aria-labelledby="importTitle"><div class="import-head"><div><h2 id="importTitle">Importar transaccions</h2><p class="eyebrow">El CSV es processa localment al navegador i no es comparteix.</p></div><button id="closeImport" class="import-close" type="button" aria-label="Tancar">×</button></div><div id="importDrop" class="import-drop"><p>Selecciona el CSV d'exportació de transaccions.</p><button id="chooseCsv" class="btn primary" type="button">Seleccionar fitxer</button><input id="csvInput" type="file" accept=".csv,text/csv" hidden></div><div id="importStatus" class="import-status" role="status">Encara no s'ha seleccionat cap fitxer.</div><div id="importPreview" class="import-preview" hidden></div><div class="import-actions"><button id="cancelImport" class="btn" type="button">Cancel·lar</button><button id="saveImport" class="btn primary" type="button" disabled>Preparar càrrega al Sheet</button></div></div></section>
 <script>
 const importDialog=document.getElementById('importDialog'), importInput=document.getElementById('csvInput'), importDrop=document.getElementById('importDrop'), importPreview=document.getElementById('importPreview'), importStatus=document.getElementById('importStatus'), importSave=document.getElementById('saveImport');
