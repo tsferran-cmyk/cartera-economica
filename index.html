@@ -89,7 +89,7 @@ function nordProductGroup(x){
  return label||'Altres';
 }
 (()=>{const K='nord-v2',S={...{user:'Alex',directory:'',goal:400,rate:6,wallets:[{id:'p',name:'Cartera principal',kind:'Broker'},{id:'c',name:'Compte remunerat',kind:'Banc'}],tx:[{d:'2026-01-03',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-01-12',t:'buy',a:800,w:'p',n:'VWCE',c:'ETF'},{d:'2026-02-05',t:'expense',a:1200,w:'c',n:'Despeses',c:'Efectiu'},{d:'2026-03-10',t:'buy',a:300,w:'p',n:'AAPL',c:'Acció'},{d:'2026-04-04',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-05-06',t:'expense',a:1500,w:'c',n:'Despeses',c:'Efectiu'}]},...JSON.parse(localStorage.getItem(K)||'{}')},save=()=>localStorage.setItem(K,JSON.stringify({...JSON.parse(localStorage.getItem(K)||"{}"),...S})),E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),M=x=>new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(x||0),DN=x=>new Intl.DateTimeFormat('ca-ES',{day:'2-digit',month:'2-digit',year:'numeric'}).format(new Date(x)),WN=id=>S.wallets.find(w=>w.id===id)?.name||'—',V=x=>x.cashNet??(['income','sell'].includes(x.t)?x.a:-x.a), sum=(a,f)=>a.reduce((s,x)=>s+f(x),0), yr=new Date().getFullYear();
-const q=id=>document.getElementById(id);function nav(id){if(id==='evolution')showEvolution();document.querySelectorAll('.n2page').forEach(x=>x.classList.toggle('active',x.id==='n2'+id));document.querySelectorAll('[data-n2]').forEach(x=>x.classList.toggle('active',x.dataset.n2===id));}function wallets(){['n2w','n2iw'].forEach(id=>{if(q(id))q(id).innerHTML=S.wallets.map(w=>`<option value="${w.id}">${E(w.name)}</option>`).join('')})}
+const q=id=>document.getElementById(id);function nav(id){q('addMenu').open=false;q('n2new').textContent=id==='invest'?'Nova inversió':'Nova transacció';if(id==='evolution')showEvolution();document.querySelectorAll('.n2page').forEach(x=>x.classList.toggle('active',x.id==='n2'+id));document.querySelectorAll('[data-n2]').forEach(x=>x.classList.toggle('active',x.dataset.n2===id));}function wallets(){['n2w','n2iw'].forEach(id=>{if(q(id))q(id).innerHTML=S.wallets.map(w=>`<option value="${w.id}">${E(w.name)}</option>`).join('')})}
 window.nordTradeCells=x=>{
  const qty=x.reportedUnits??x.units,price=x.executionPrice??(x.price||null),currency=/^[A-Z]{3}$/.test(x.currency)?x.currency:'EUR';
  const money=n=>new Intl.NumberFormat('ca-ES',{style:'currency',currency,maximumFractionDigits:6}).format(n);
@@ -135,7 +135,7 @@ function valuation(rows=S.tx,cutoff=new Date().toLocaleDateString('sv-SE')){
  for(const x of rows){if(!['buy','sell','position'].includes(x.t))continue;
  if(x.units==null){incomplete=true;continue}
  const key=x.symbol||x.n,p=positions.get(key)||{units:0,price:0,stamp:'',kind:investmentClass(x)};
- p.units+=x.t==='sell'?-Math.abs(x.units):x.units;if(x.price>0&&x.stamp>=p.stamp){p.price=x.price;p.stamp=x.stamp}positions.set(key,p)}
+ p.units+=x.t==='sell'?-Math.abs(x.units):x.units;if(x.price>0&&(x.stamp||x.d)>=p.stamp){p.price=x.price;p.stamp=x.stamp||x.d}positions.set(key,p)}
  for(const [id,p] of positions){const quote=S.marketQuotes?.[id];if(quote&&quote.date<=cutoff&&quote.date>=String(p.stamp).slice(0,10)){p.price=quote.price;p.stamp=quote.date}}
  const groups=new Map([['Líquid',sum(rows,V)]]);for(const p of positions.values()){if(Math.abs(p.units)<0.0000001)continue;if(!p.price||p.units<0)incomplete=true;groups.set(p.kind,(groups.get(p.kind)||0)+p.units*p.price)}
  return {groups,incomplete,total:[...groups.values()].reduce((s,n)=>s+n,0)}
@@ -146,20 +146,31 @@ window.refreshNord=()=>{Object.assign(S,JSON.parse(localStorage.getItem(K)));ren
 function historySeries(scope='invest'){
  const days=new Map(),rows=[],prices=new Map();for(const x of S.tx){if(!days.has(x.d))days.set(x.d,[]);days.get(x.d).push(x)} for(const quote of Object.values(S.marketQuotes||{})){if(!days.has(quote.date))days.set(quote.date,[])}
  let previous=0,contributed=0;return [...days.keys()].sort().map(d=>{
- const events=days.get(d);rows.push(...events);const v=valuation(rows,d),cash=sum(rows,V),invest=scope==='cash'?cash:scope==='both'?v.total:v.total-cash;
+ const events=days.get(d);
+ // Paired migrations are internal, not deposits and withdrawals.
+ const migrations=new Map();
+ for(const x of events)if(x.operation==='migration'){
+   const id=x.symbol||x.n;migrations.set(id,(migrations.get(id)||0)+(x.units||0))
+ }
+ rows.push(...events);const v=valuation(rows,d),cash=sum(rows,V),invest=scope==='cash'?cash:scope==='both'?v.total:v.total-cash;
  let incoming=0,outgoing=0,unknown=scope!=='cash'&&v.incomplete;
  for(const x of events){const instrument=x.symbol||x.n;if(x.price>0)prices.set(instrument,x.price);let flow=0;if(['buy','sell'].includes(x.t)||x.operation==='dividend')flow=-V(x);
+ if(x.operation==='migration'&&Math.abs(migrations.get(instrument))<1e-8)continue;
  if(x.t==='position'&&!['bonus_issue','bonus_issue_cancelled'].includes(x.operation)){const price=x.price||prices.get(instrument);if(scope!=='cash'&&x.units&&!price)unknown=true;flow=(x.units||0)*(price||0)}
  const trade=['buy','sell'].includes(x.t),distribution=x.operation==='dividend',interest=x.operation==='interest_payment';
  if(scope==='cash')flow=interest?0:V(x);
  if(scope==='both'){if(x.t!=='position')flow=trade||distribution||interest?0:V(x)}
  if(flow>0)incoming+=flow;else outgoing-=flow}
  const base=previous+incoming,ratio=base>0?(invest+outgoing)/base:1;previous=invest;
- for(const x of events){if(scope==='invest'&&x.t==='buy')contributed+=Math.abs(V(x));else if(scope==='invest'&&x.t==='sell')contributed-=Math.abs(V(x));else if(scope==='cash')contributed+=V(x);else if(scope==='both'&&x.t==='income')contributed+=Math.max(0,V(x));}
+ contributed+=incoming-outgoing;
  const interest=invest-contributed;
  return {d,total:invest,invest,contributed,interest,incoming,outgoing,ratio,unknown,incomplete:scope!=='cash'&&v.incomplete}})
 }
 function irr(flows){
+ const daily=new Map();
+ for(const {d,n} of flows)daily.set(d,(daily.get(d)||0)+n);
+ flows=Array.from(daily,([d,n])=>({d,n})).filter(f=>Math.abs(f.n)>1e-9);
+ if(flows.length<2)return null;
  const times=flows.map(f=>(Date.parse(f.d)-Date.parse(flows[0].d))/31536000000);
  if(!times.at(-1)||!flows.some(f=>f.n<0)||!flows.some(f=>f.n>0))return null;
  const npv=r=>flows.reduce((s,f,i)=>s+f.n/Math.pow(1+r,times[i]),0);
@@ -251,7 +262,7 @@ function showEvolution(){
  const monthly=new Map();for(const point of p){const key=point.d.slice(0,7),month=monthly.get(key)||{factor:1};month.end=point;month.interest=point.interest;month.contributed=point.contributed;month.factor*=point.ratio;month.unknown||=point.unknown;monthly.set(key,month)}
 
  const line=dlg.querySelector('#historyMode').value==='Línia',compound=dlg.querySelector('#compoundInterest').checked;
- out.innerHTML='<h3>'+(line?'Valor estimat de l’àmbit (€)':'Rendiment mensual estimat (%)')+'</h3>'+(line?chart(p.map(x=>({...x,total:x.invest})),compound):monthlyPlot(monthly,dlg.querySelector('#historyMode').value,compound))+'<p class="n2muted">Estimació amb preus d’operació del CSV. Sense cotitzacions de tancament, els rendiments mensuals poden diferir fins i tot de signe.</p><div class="n2cards"><div class="n2card">Valor al final del període · '+DN(p.at(-1).d)+'<br>'+(!p.at(-1).incomplete?M(p.at(-1).invest):'—')+'</div><div class="n2card">Valor actual · '+DN(all.at(-1).d)+'<br>'+(!all.at(-1).incomplete?M(all.at(-1).invest):'—')+'</div><div class="n2card">Retorn de l’àmbit seleccionat<br>'+signed(net,M)+'</div><div class="n2card">Per temps · TTWROR acumulat<br>'+signed(twr)+'</div><div class="n2card">Per diners · TIR anualitzada<br>'+signed(tir)+'</div></div>'+(missing?'<p>Sense valoració suficient: '+p.filter(x=>x.unknown).map(x=>DN(x.d)).join(', ')+'.</p>':'');analysisPanel(out,p,all,twr)};
+ out.innerHTML='<h3>'+(line?'Valor estimat de l’àmbit (€)':'Rendiment mensual estimat (%)')+'</h3>'+(line&&compound&&!p.at(-1).incomplete?'<div class="series-end">'+DN(p.at(-1).d)+' · Valor: <b>'+M(p.at(-1).invest)+'</b> · Invertit: <b>'+M(p.at(-1).contributed)+'</b></div>':'')+(line?chart(p.map(x=>({...x,total:x.invest})),compound):monthlyPlot(monthly,dlg.querySelector('#historyMode').value,compound))+'<p class="n2muted">Estimació amb preus d’operació del CSV. Sense cotitzacions de tancament, els rendiments mensuals poden diferir fins i tot de signe.</p><div class="n2cards"><div class="n2card">Capital net invertit · '+DN(p.at(-1).d)+'<br>'+(!p.at(-1).incomplete?M(p.at(-1).contributed):'—')+'</div><div class="n2card">Valor actual · '+DN(all.at(-1).d)+'<br>'+(!all.at(-1).incomplete?M(all.at(-1).invest):'—')+'</div><div class="n2card">Retorn de l’àmbit seleccionat<br>'+signed(net,M)+'</div><div class="n2card">Per temps · TTWROR acumulat<br>'+signed(twr)+'</div><div class="n2card">Per diners · TIR anualitzada<br>'+signed(tir)+'</div></div>'+(missing?'<p>Sense valoració suficient: '+p.filter(x=>x.unknown).map(x=>DN(x.d)).join(', ')+'.</p>':'');analysisPanel(out,p,all,twr)};
  dlg.onchange=draw;draw()
 }
 function sortTable(header){
@@ -264,8 +275,8 @@ function sortTable(header){
 }
 document.addEventListener('click',e=>{const th=e.target.closest('#nord2 table th');if(th)sortTable(th)});
 function render(){q('priceStamp').textContent=latestQuoteCheck();q('n2date').textContent=new Intl.DateTimeFormat('ca-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date);q('n2user').textContent=E(S.user);const val=valuation(),history=historySeries(),metrics=periodMetrics(history),wealth=historySeries("both");let y=S.tx.filter(x=>x.d.startsWith(yr)),net=sum(y,V),inc=sum(y,x=>Math.max(0,V(x))),out=sum(y,x=>Math.max(0,-V(x)));q('n2home').innerHTML=`<div class="n2cards"><div class="n2card" data-n2="invest"><div class="n2muted">Patrimoni estimat · últim preu disponible</div><div class="n2value">${val.incomplete?"Valoració incompleta":M(val.total)}</div></div><div class="n2card" data-n2="invest"><div class="n2muted">Inversions · estimació</div><div class="n2value n2up">${val.incomplete?"Falten dades":M(val.total-sum(S.tx,V))}</div></div><div class="n2card" data-n2="cash"><div class="n2muted">Flux net ${yr}</div><div class="n2value ${net>=0?'n2up':'n2down'}">${M(net)}</div><span class="n2muted">Objectiu mensual: ${M(nordGoalAt(S,nordMonth()))}</span></div><div class="n2card" data-n2="tx"><div class="n2muted">Moviments</div><div class="n2value">${S.tx.length}</div><span class="n2muted">${S.wallets.length} carteres · offline disponible</span></div></div><div class="n2grid"><div><div class="n2panel"><div class="n2head"><h2>Evolució del patrimoni</h2><span class="n2pill">Mensual</span></div><button id="evolutionDetail" class="n2btn" style="width:100%" title="Veure per any i rendiment">${chart(wealth)}Veure per any i rendiment →</button><div class="n2note">Última transacció: <b>${S.tx.length?DN(S.tx.map(x=>x.d).sort().at(-1)):"Sense dades"}</b></div></div><div class="n2panel"><div class="n2head"><h2>Principals actius</h2><button class="n2btn" data-n2="invest">Veure detall →</button></div>${[...val.groups].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<p>${E(k)} <b>${M(n)}</b></p>`).join("")}</div></div><div><div class="n2panel"><div class="n2head"><h2>Flux de caixa</h2><button class="n2btn" data-n2="cash">Veure mesos →</button></div><p class="n2up">Entrades: <b>+${M(inc)}</b></p><p class="n2down">Sortides: <b>−${M(out)}</b></p><div class="n2note">${net>=0?'Flux positiu':'Flux negatiu'}: <b>${M(net)}</b></div></div><div class="n2panel"><div class="n2head"><h2>Líquid per cartera</h2><span class="n2pill">${S.wallets.length}</span></div>${S.wallets.map(w=>`<p>${E(w.name)} <b style="float:right">${M(sum(S.tx.filter(x=>x.w===w.id),V))}</b></p>`).join('')}</div><div class="n2cards" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="n2card" data-n2="evolution">TTWROR acumulat · estimat<br>${signed(metrics.twr)}</button><button class="n2card" data-n2="evolution">TIR anualitzada · estimada<br>${signed(metrics.tir)}</button></div></div></div>`;
-q('n2invest').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Inversions</h2><div class="n2muted">Posicions obertes · Selecciona un actiu per veure’n les transaccions.</div></div><span class="n2actiongroup"><button class="n2btn n2primary" id="n2newinv">＋ Nova inversió</button><button type="button" class="n2btn" data-open-csv>↥ Carregar CSV</button></span></div><div class="n2toolbar"><select id="investmentOp"><option value="">Totes les carteres</option>${S.wallets.map(w=>`<option value="${E(w.id)}">${E(w.name)}</option>`).join("")}</select><input id="n2search" placeholder="Nom o ISIN"><select id="n2class"><option value="">Totes les classes</option><option>Inversions</option><option>Cripto</option><option>P2P</option></select></div><div id="n2assettable">${holdingsPanel()}</div><p id="marketInfo" role="status">${E(latestQuoteCheck())}</p><button id="marketConfig" class="n2btn">Equivalències de mercat</button></div>`;
-q('n2cash').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Flux de caixa mensual</h2><label>Any <select id="cashYear">${[...new Set([String(yr),...S.tx.map(x=>x.d.slice(0,4))])].sort().reverse().map(y=>`<option ${Number(y)===cashYear?"selected":""}>${y}</option>`).join("")}</select></label><div class="n2muted">Objectius futurs sense reescriure els mesos passats.</div></div><div class="n2card"><div class="n2muted">Objectiu actual</div><div class="n2value">${M(nordGoalAt(S,nordMonth()))}</div></div><div class="n2card" title="Flux acumulat dels mesos amb objectiu dividit per la suma dels objectius fins avui"><div class="n2muted">% aconseguit · ${cashYear}</div><div class="n2value">${annualProgress(cashYear)}</div></div><span class="n2actiongroup"><button class="n2btn n2primary" id="n2goal">⚑ Editar objectiu</button><button type="button" class="n2btn" data-open-csv>↥ Carregar CSV</button></span></div><table class="n2table"><thead><tr><th>Mes</th><th>Flux net (€)</th><th>Flux net (%)</th><th>% de l’objectiu assolit</th></tr></thead><tbody>${Array.from({length:12},(_,i)=>{let m=String(i+1).padStart(2,'0'),r=S.tx.filter(x=>x.d.startsWith(`${cashYear}-${m}`)),n=sum(r,V),en=sum(r,x=>Math.max(0,V(x))),ou=sum(r,x=>Math.max(0,-V(x)));const key=cashYear+"-"+m,goal=nordGoalAt(S,key),result=nordGoalResult(goal,n,key,nordMonth());return `<tr><td data-key="${m}">${new Intl.DateTimeFormat('ca-ES',{month:'long'}).format(new Date(`${cashYear}-${m}-01`))}</td><td class="${n>=0?'n2up':'n2down'}"><b>${M(n)}</b></td><td class="${n>=0?'n2up':'n2down'}" data-number="${en?n/en:''}"><span title="Flux net dividit per les entrades">${percent(en?n/en:null)}</span></td><td class="${result.color}" data-number="${result.ratio??''}" title="Flux net dividit per l’objectiu">${percent(result.ratio)}</td></tr>`}).join('')}</tbody></table></div>`;
+q('n2invest').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Inversions</h2><div class="n2muted">Posicions obertes · Selecciona un actiu per veure’n les transaccions.</div></div><strong title="Suma a l’últim preu disponible">${portfolioValue()}</strong></div><div class="n2toolbar"><select id="investmentOp"><option value="">Totes les carteres</option>${S.wallets.map(w=>`<option value="${E(w.id)}">${E(w.name)}</option>`).join("")}</select><input id="n2search" placeholder="Nom o ISIN"><select id="n2class"><option value="">Totes les classes</option><option>Inversions</option><option>Cripto</option><option>P2P</option></select></div><div id="n2assettable">${holdingsPanel()}</div><p id="marketInfo" role="status">${E(latestQuoteCheck())}</p><button id="marketConfig" class="n2btn">Equivalències de mercat</button></div>`;
+q('n2cash').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Flux de caixa mensual</h2><label>Any <select id="cashYear">${[...new Set([String(yr),...S.tx.map(x=>x.d.slice(0,4))])].sort().reverse().map(y=>`<option ${Number(y)===cashYear?"selected":""}>${y}</option>`).join("")}</select></label><div class="n2muted">Objectius futurs sense reescriure els mesos passats.</div></div><div class="n2card"><div class="n2muted">Objectiu actual</div><div class="n2value">${M(nordGoalAt(S,nordMonth()))}</div></div><div class="n2card" title="Flux acumulat dels mesos amb objectiu dividit per la suma dels objectius fins avui"><div class="n2muted">% aconseguit · ${cashYear}</div><div class="n2value">${annualProgress(cashYear)}</div></div><span class="n2actiongroup"><button class="n2btn n2primary" id="n2goal">⚑ Editar objectiu</button><button type="button" class="n2btn" data-open-csv>↥ Carregar CSV</button></span></div><table class="n2table"><thead><tr><th>Mes</th><th>Flux net (€)</th><th>Flux net (%)</th><th>% de l’objectiu assolit</th></tr></thead><tbody>${Array.from({length:12},(_,i)=>{let m=String(i+1).padStart(2,'0'),r=S.tx.filter(x=>x.d.startsWith(`${cashYear}-${m}`)),n=sum(r,V),en=sum(r,x=>Math.max(0,V(x))),ou=sum(r,x=>Math.max(0,-V(x)));const key=cashYear+"-"+m,goal=nordGoalAt(S,key),result=nordGoalResult(goal,n,key,nordMonth());return `<tr><td data-key="${m}">${new Intl.DateTimeFormat('ca-ES',{month:'long'}).format(new Date(`${cashYear}-${m}-01`))}</td><td class="${n>=0?'n2up':'n2down'}"><b>${M(n)}</b><small class="cash-breakdown">Entrades ${M(en)} · Sortides ${M(ou)}</small></td><td class="${n>=0?'n2up':'n2down'}" data-number="${en?n/en:''}"><span title="Flux net dividit per les entrades">${percent(en?n/en:null)}</span></td><td class="${result.color}" data-number="${result.ratio??''}" title="Flux net dividit per l’objectiu">${percent(result.ratio)}</td></tr>`}).join('')}</tbody></table></div>`;
 q('n2tx').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Transaccions</h2><div class="n2muted">Consulta tot el recorregut fins al resultat actual.</div></div><span class="n2actiongroup"><button class="n2btn n2primary" id="n2newtx">＋ Nova operació</button><button type="button" class="n2btn" data-open-csv>↥ Carregar CSV</button></span></div><div class="n2toolbar"><select id="n2filterw"><option value="">Totes les carteres</option>${S.wallets.map(w=>`<option value="${w.id}">${E(w.name)}</option>`).join('')}</select><input id="n2filter" placeholder="Moviment o ISIN"></div><div id="n2txtable"></div></div>`;
 q('n2settings').innerHTML=`<div class="n2panel" id="walletPanel"><div class="n2head"><h2>Carteres</h2><button class="n2btn" id="n2wallet">＋ Afegir cartera</button></div>${S.wallets.map(w=>`<p style="border-top:1px solid #e6ebf2;padding-top:10px">${E(w.name)} <span class="n2muted">${E(w.kind)}</span></p>`).join('')}</div><div class="n2panel n2note">Seguretat: tenir el projecte no dona accés a Gmail/Drive. L’accés real requereix OAuth i permisos mínims. No guardis claus de Gmail al navegador ni al codi client; una implementació multiusuari necessita backend, HTTPS i secrets al servidor.</div>`;bind();}
 let amountsVisible=false;
@@ -278,7 +289,7 @@ new MutationObserver(records=>{for(const r of records)for(const n of r.addedNode
  const f=document.createDocumentFragment();parts.forEach((v,i)=>{if(i%2){const span=document.createElement('span');span.className='private-amount';span.textContent=v;f.append(span)}else f.append(v)});t.replaceWith(f)
  }
 }}).observe(document.body,{childList:true,subtree:true});
-function bind(){q('privacyToggle').onclick=()=>{amountsVisible=!amountsVisible;document.body.classList.toggle('private',!amountsVisible);q('privacyToggle').textContent=amountsVisible?'👓':'🙈';q('privacyToggle').setAttribute('aria-label',amountsVisible?'Mostra imports':'Oculta imports')};window.updatePortfolioQuotes=refreshSheetQuotes;q('n2invest').onclick=e=>{const row=e.target.closest('[data-position]');if(row)positionDetail(row.dataset.position)};q('marketConfig').onclick=configureMarket;q('evolutionDetail').onclick=()=>nav('evolution');document.querySelectorAll('[data-n2]').forEach(b=>b.onclick=()=>nav(b.dataset.n2));q('n2newtx').onclick=()=>{q('n2t').value='income';openTx()};q('n2newinv').onclick=()=>{q('n2t').value='buy';openTx()};document.querySelectorAll('#nord2 [data-open-csv]').forEach(b=>b.onclick=()=>q('n2import').click());q('cashYear').onchange=e=>{cashYear=Number(e.target.value);render()};filters();q('investmentOp').onchange=filterAssets;q('n2search')?.addEventListener('input',filterAssets);q('n2class')?.addEventListener('change',filterAssets);q('n2wallet')?.addEventListener('click',createWallet);}
+function bind(){q('privacyToggle').onclick=()=>{amountsVisible=!amountsVisible;document.body.classList.toggle('private',!amountsVisible);q('privacyToggle').textContent=amountsVisible?'👓':'🙈';q('privacyToggle').setAttribute('aria-label',amountsVisible?'Mostra imports':'Oculta imports')};window.updatePortfolioQuotes=refreshSheetQuotes;q('n2invest').onclick=e=>{const row=e.target.closest('[data-position]');if(row)positionDetail(row.dataset.position)};q('marketConfig').onclick=configureMarket;q('evolutionDetail').onclick=()=>nav('evolution');document.querySelectorAll('[data-n2]').forEach(b=>b.onclick=()=>nav(b.dataset.n2));q('n2newtx').onclick=()=>{q('n2t').value='income';openTx()};document.querySelectorAll('#nord2 [data-open-csv]').forEach(b=>b.onclick=()=>q('n2import').click());q('cashYear').onchange=e=>{cashYear=Number(e.target.value);render()};filters();q('investmentOp').onchange=filterAssets;q('n2search')?.addEventListener('input',filterAssets);q('n2class')?.addEventListener('change',filterAssets);q('n2wallet')?.addEventListener('click',createWallet);}
 
 function holdings(){
  const lots=new Map(),migrationNet=new Map();
@@ -299,9 +310,14 @@ function holdings(){
 }
 function currentValue(p){const quote=S.marketQuotes?.[p.id],price=quote&&quote.date>=p.date?quote.price:p.price;return price?p.units*price:-Infinity}
 function isIsin(id){return /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(id)}
+function portfolioValue(){
+ const lots=holdings();
+ if(lots.some(p=>!Number.isFinite(currentValue(p))||!p.units))return 'Valoració incompleta';
+ return (lots.some(p=>!(S.marketQuotes?.[p.id]?.date>=p.date))?'≈ ':'')+M(sum(lots,currentValue))
+}
 function positionDetail(id){
  const rows=S.tx.filter(x=>(x.symbol||x.n)===id).sort((a,b)=>(b.stamp||b.d).localeCompare(a.stamp||a.d));
- const dialog=document.createElement('dialog');dialog.style.cssText='max-width:95vw;width:950px;max-height:85vh;overflow:auto';
+ const dialog=document.createElement('dialog');dialog.className='position-detail';dialog.style.cssText='max-width:95vw;width:950px;max-height:85vh;overflow:auto';
  dialog.innerHTML='<header><button style="float:right">Tancar</button><h2>'+E(rows[0]?.n||id)+'</h2><p>'+'Totes les carteres · '+E(id)+'</p></header>'+table(rows);
  dialog.querySelector('button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal()
 }
@@ -513,10 +529,11 @@ function parseCsv(text){
 function importGroup(row){
  const type=(row.type||row.tipus||'').toLowerCase(),category=(row.category||'').toLowerCase();
  if(category==='p2p'||row.asset_class?.toLowerCase()==='p2p')return 'P2P';
- if(category==='cash'||['income','expense','transfer'].includes(type))return 'Líquid';
+ if(category==='cash'||['income','expense','transfer','dividend','interest_payment'].includes(type))return 'Líquid';
  if(['buy','sell'].includes(type)||['delivery','corporate_action'].includes(category))return 'Borsa';
  return null;
 }
+const csvNumber=value=>Number(String(value||0).replace(',','.'));
 function prepareImport(rows,wallet,selected,until,existing){
  const seen=new Set(),last={},added=[],counts={duplicats:0,data:0,filtrats:0,'no compatibles':0,'no reconeguts':0};
  const key=x=>JSON.stringify([x.d,x.t,x.a,x.n]);const fallback=new Set();const prior=new Map(existing.filter(x=>x.w===wallet.id&&x.sourceId).map(x=>[x.sourceId,x]));let updated=0;
@@ -528,15 +545,15 @@ function prepareImport(rows,wallet,selected,until,existing){
  if(d>until||(!prior.has(row.transaction_id)&&d<(last[group]||''))){counts.data++;continue}
  const op=(row.type||row.tipus||'').toLowerCase(),t=position?'position':['buy','sell','income','expense','transfer'].includes(op)?op:amount<0?'expense':'income';
  const x={d,t,a:position?0:Math.abs(amount),w:wallet.id,n:row.name||row.nom||row.symbol||row.type||'Importat',c:row.class||row.classe||({STOCK:'Inversions',FUND:'Inversions',CRYPTO:'Cripto'})[row.asset_class]||group,note:row.description||'',sourceId:row.transaction_id,importGroup:group,...(position?{operation:op,shares:row.shares,symbol:row.symbol}:{} )};
- x.cashNet=(position?0:(['buy','sell'].includes(t)?(t==='sell'?1:-1)*Math.abs(amount):amount))+Number(row.fee||0)+Number(row.tax||0); x.operation=row.type?.toLowerCase()||x.t; x.fee=row.fee===''||row.fee==null?0:Number(row.fee);x.currency=row.currency||'EUR';x.executionPrice=row.price?Number(row.price):null;if(row.symbol)x.symbol=row.symbol;if(row.datetime)x.stamp=row.datetime;if(row.shares)x.reportedUnits=Number(row.shares);
+ x.cashNet=(position?0:t==='expense'||t==='buy'?-Math.abs(amount):t==='sell'?Math.abs(amount):amount)+csvNumber(row.fee)+csvNumber(row.tax); x.operation=op||x.t; x.fee=row.fee===''||row.fee==null?0:csvNumber(row.fee);x.currency=row.currency||'EUR';x.executionPrice=row.price?csvNumber(row.price):null;if(row.symbol)x.symbol=row.symbol;if(row.datetime)x.stamp=row.datetime;if(row.shares)x.reportedUnits=csvNumber(row.shares);
  if(!Number.isFinite(x.cashNet)){counts['no reconeguts']++;continue}
- if(position||['buy','sell'].includes(t)){x.units=row.shares?Number(row.shares):null;x.price=(!row.currency||row.currency==='EUR')?Number(row.price||0):0;x.symbol=row.symbol;x.stamp=row.datetime||d}
- const previous=prior.get(x.sourceId);if(previous&&(previous.cashNet==null||!previous.operation||previous.fee==null)){Object.assign(previous,x);updated++;continue}
+ if(position||['buy','sell'].includes(t)){x.units=row.shares?csvNumber(row.shares):null;x.price=(!row.currency||row.currency==='EUR')?csvNumber(row.price||0):0;x.symbol=row.symbol;x.stamp=row.datetime||d}
+ const previous=prior.get(x.sourceId);if(previous&&(previous.cashNet==null||!previous.operation||previous.fee==null||(t==='expense'&&previous.cashNet>0&&x.cashNet<0))){Object.assign(previous,x);updated++;continue}
  if((x.sourceId&&seen.has(x.sourceId))||fallback.has(key(x))){counts.duplicats++;continue}if(x.sourceId)seen.add(x.sourceId);else fallback.add(key(x));added.push(x)}
  return {added,counts,updated};
 }
 function toggleTrade(){q('manualTrade').style.display=['buy','sell'].includes(q('n2t').value)?'block':'none'}q('n2t').addEventListener('change',toggleTrade);toggleTrade();
-function openTx(){toggleTrade();q('manualUnits').value='';q('manualFee').value='0';q('manualSymbol').value='';q('n2d').value=new Date().toISOString().slice(0,10);wallets();q('n2modal').classList.add('open')}document.querySelectorAll('.n2close').forEach(x=>x.onclick=()=>x.closest('.n2modal').classList.remove('open'));q('n2new').onclick=()=>{q('addMenu').open=false;openTx()};q('n2import').onclick=()=>{q('addMenu').open=false;q('n2until').value=new Date(Date.now()-86400000).toISOString().slice(0,10);q('n2saveimp').textContent='Carregar nous';wallets();setGroups();q('n2impmodal').classList.add('open')};q('n2form').onsubmit=e=>{e.preventDefault();const type=q('n2t').value,trade=['buy','sell'].includes(type),name=q('n2n').value.trim(),prior=S.tx.find(x=>x.n===name&&x.symbol);if(trade&&!navigator.onLine&&!prior&&!S.tx.some(x=>x.n===name)){alert('Offline: aquest actiu no és a l’historial.');return}const extra={};if(trade){const amount=Number(q('n2a').value),fee=Number(q('manualFee').value),units=Number(q('manualUnits').value);if(!(units>0)){alert('Indica les unitats de la compra o venda.');return}Object.assign(extra,{units:type==='buy'?units:-units,price:amount/units,executionPrice:amount/units,fee,cashNet:(type==='buy'?-amount:amount)-fee,symbol:q('manualSymbol').value.trim().toUpperCase()||prior?.symbol||name,stamp:q('n2d').value})}S.tx.push({...extra,d:q('n2d').value,t:q('n2t').value,a:Number(q('n2a').value),w:q('n2w').value,n:q('n2n').value,c:q('n2c').value,note:q('n2note').value});save();q('n2modal').classList.remove('open');render();if(e.submitter?.value==='sync')document.querySelector('[data-sync]').click()};let ir=[];const groups={importCash:'Líquid',importExchange:'Borsa',importP2P:'P2P'};
+function openTx(){toggleTrade();q('manualUnits').value='';q('manualFee').value='0';q('manualSymbol').value='';q('n2d').value=new Date().toISOString().slice(0,10);wallets();q('n2modal').classList.add('open')}document.querySelectorAll('.n2close').forEach(x=>x.onclick=()=>x.closest('.n2modal').classList.remove('open'));q('n2new').onclick=()=>{q('addMenu').open=false;if(q('n2invest').classList.contains('active'))q('n2t').value='buy';openTx()};q('n2import').onclick=()=>{q('addMenu').open=false;q('n2until').value=new Date(Date.now()-86400000).toISOString().slice(0,10);q('n2saveimp').textContent='Carregar nous';wallets();setGroups();q('n2impmodal').classList.add('open')};q('n2form').onsubmit=e=>{e.preventDefault();const type=q('n2t').value,trade=['buy','sell'].includes(type),name=q('n2n').value.trim(),prior=S.tx.find(x=>x.n===name&&x.symbol);if(trade&&!navigator.onLine&&!prior&&!S.tx.some(x=>x.n===name)){alert('Offline: aquest actiu no és a l’historial.');return}const extra={};if(trade){const amount=Number(q('n2a').value),fee=Number(q('manualFee').value),units=Number(q('manualUnits').value);if(!(units>0)){alert('Indica les unitats de la compra o venda.');return}Object.assign(extra,{units:type==='buy'?units:-units,price:amount/units,executionPrice:amount/units,fee,cashNet:(type==='buy'?-amount:amount)-fee,symbol:q('manualSymbol').value.trim().toUpperCase()||prior?.symbol||name,stamp:q('n2d').value})}S.tx.push({...extra,d:q('n2d').value,t:q('n2t').value,a:Number(q('n2a').value),w:q('n2w').value,n:q('n2n').value,c:q('n2c').value,note:q('n2note').value});save();q('n2modal').classList.remove('open');render();if(e.submitter?.value==='sync')document.querySelector('[data-sync]').click()};let ir=[];const groups={importCash:'Líquid',importExchange:'Borsa',importP2P:'P2P'};
 function setGroups(){const wallet=S.wallets.find(w=>w.id===q('n2iw').value);for(const [id,type] of Object.entries(groups)){q(id).disabled=!capabilities(wallet).includes(type);q(id).checked=!q(id).disabled}}
 q('n2iw').onchange=setGroups;
 q('n2file').onchange=async e=>{const f=e.target.files[0];q('n2saveimp').textContent='Carregar nous';ir=[];q('n2saveimp').disabled=true;if(!f)return;try{const rows=parseCsv(await f.text());if(e.target.files[0]!==f)return;ir=rows;q('n2status').textContent=f.name+': '+rows.length+' registres llegits.';q('n2saveimp').disabled=false}catch(err){q('n2status').textContent=err.message}};
@@ -801,4 +818,42 @@ quoteButton.onclick=()=>window.updatePortfolioQuotes();
 .private #n2assettable td:nth-child(n+3):not(:nth-child(7)),.private :is(#n2txtable,dialog) .n2table td:nth-child(n+5){font-size:0!important}
 .private #n2assettable td:nth-child(n+3):not(:nth-child(7))>*,.private :is(#n2txtable,dialog) .n2table td:nth-child(n+5)>*{display:none}
 .private #n2assettable td:nth-child(n+3):not(:nth-child(7))::after,.private :is(#n2txtable,dialog) .n2table td:nth-child(n+5)::after{content:'•••';font-size:12px}
+</style>
+<style>
+#nord2 #addMenu[open]>#n2new{transform:translateY(calc(100% + 6px))}
+#nord2 #addMenu[open]>button{position:absolute;top:calc(100% + 6px);bottom:auto;font-size:14px}
+#nord2 #addMenu>:is(#n2import,#n2new)::after{content:none}
+.series-end{font-size:14px;margin-bottom:6px}
+.private :is(.series-end,.cash-breakdown){display:none}
+@media(max-width:850px){
+ #nord2 #n2invest .n2panel{padding:10px 6px}
+ #nord2 #n2invest .n2head{margin:0 4px 8px;display:flex;justify-content:space-between}
+ #n2invest .n2head .n2muted,.position-detail td small{display:none}
+ #nord2 #n2invest .n2toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 3px 8px}
+ #nord2 #n2invest .n2toolbar>*{width:100%;min-width:0;padding:7px;box-sizing:border-box;font-size:13px}
+ #n2search{grid-area:2/1/3/3}
+ dialog.position-detail{padding:10px}
+ .position-detail h2{font-size:17px}
+ :is(#n2assettable,.position-detail) :is(table,thead,tbody){display:block;min-width:0;width:100%}
+ #n2assettable tr,.position-detail tr{display:grid;align-items:center;border-bottom:1px solid #e6ebf2;padding:4px 0;grid-template-rows:auto auto;grid-template-columns:27% 15% 18% 20% 20%}
+ #nord2 #n2assettable tr>*,dialog.position-detail tr>*{border:0;padding:1px 2px;font-size:clamp(10px,2.7vw,12px);line-height:1.3;min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere;grid-row:1/3}
+ #n2assettable tr>:is(:nth-child(2),:nth-child(7)),.position-detail tr>:is(:nth-child(3),:nth-child(7),:nth-child(8)){display:none}
+ #nord2 #n2assettable tr>:first-child,dialog.position-detail tr>:nth-child(2){text-align:left}
+ #nord2 #n2assettable td button.n2btn{display:block;width:100%;text-align:left;padding:2px!important;white-space:normal;font-size:11px!important;overflow-wrap:anywhere}
+ #n2assettable td small{font-size:9px}
+ #n2assettable td:first-child button.n2btn{line-height:1.15}
+ #nord2 #n2assettable tr>:nth-child(3){font-size:10px}
+ #nord2 #n2assettable th:after{font-size:8px}
+ #nord2 #n2assettable tr>:nth-child(4){grid-area:1/3}
+ #nord2 #n2assettable tr>:nth-child(5){grid-area:1/4}
+ #nord2 #n2assettable tr>:nth-child(6){grid-area:2/3}
+ #nord2 #n2assettable tr>:nth-child(8){grid-area:2/4}
+ #n2assettable td:last-child strong{display:block}
+ dialog.position-detail tr{grid-template-columns:19% 25% 18% 19% 19%}
+ dialog.position-detail tr>:nth-child(5){grid-area:1/4}
+ dialog.position-detail tr>:nth-child(6){grid-area:1/5}
+ dialog.position-detail tr>:nth-child(9){grid-area:2/4/3/6}
+}
+#nord2 #addMenu:not([open])>button.n2btn{display:none!important}
+#nord2 #addMenu[open]>button.n2btn{display:block!important}
 </style>
