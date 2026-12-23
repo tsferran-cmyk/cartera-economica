@@ -96,13 +96,21 @@ window.nordTradeCells=x=>{
  return '<td>'+(qty==null?'—':qty.toLocaleString('ca-ES',{maximumFractionDigits:10}))+'</td><td>'+(price==null?'—':money(price))+'</td><td>'+(['buy','sell'].includes(x.t)&&Number.isFinite(x.a)?M(Math.abs(x.a)):'—')+'</td><td>'+(x.fee==null?'—':money(Math.abs(x.fee)))+'</td>'
 };
 function table(rows){return `<table class="n2table"><thead><tr><th>Data</th><th>Moviment</th><th>Cartera</th><th>Tipus i operació</th><th>Unitats</th><th>Preu executat</th><th>Import brut</th><th>Comissió</th><th class="n2right">Import net</th></tr></thead><tbody>${rows.length?rows.map(x=>`<tr><td>${DN(x.d)}</td><td><b>${E(x.n||'Sense nom')}</b><small class="n2muted">${E([x.symbol,x.note].filter(Boolean).join(' · '))}</small></td><td>${E(WN(x.w))}</td><td>${E(txType(x))}</td>${window.nordTradeCells(x)}<td class="n2right ${V(x)>=0?'n2up':'n2down'}"><b>${M(V(x))}</b></td></tr>`).join(''):`<tr><td colspan="9" style="text-align:center;padding:24px">No hi ha dades.</td></tr>`}</tbody></table>`}
-function filters(){const box=document.querySelector('#n2tx .n2toolbar'),out=document.getElementById('n2txtable');if(!box||!out||document.getElementById('n2typeFilter'))return;box.insertAdjacentHTML('beforeend','<select id="n2typeFilter"><option value="">Tots els tipus</option><option value="income">Entrada</option><option value="expense">Sortida</option><option value="buy">Compra</option><option value="sell">Venda</option><option value="transfer">Transferència</option><option value="position">Ajust de posició</option></select><input id="n2from" type="date"><input id="n2to" type="date"><input id="n2min" type="number" placeholder="Import mín."><input id="n2max" type="number" placeholder="Import màx."><label><input id="showTotals" type="checkbox"> Mostrar subtotals</label><select id="n2group" hidden><option value="wallet">Subtotals per cartera</option><option value="type">Subtotals per tipus</option></select>');
+function transactionCategory(x,crypto){
+ if(/^card_/i.test(x.operation||'')||/^targeta$/i.test(x.c||''))return 'card';
+ if(crypto.has(x.symbol||x.n)||investmentClass(x)==='Cripto')return 'crypto';
+ if(investmentClass(x)==='Inversions'||x.operation==='dividend')return 'stock';
+ return ''
+}
+function filters(){const box=document.querySelector('#n2tx .n2toolbar'),out=document.getElementById('n2txtable');if(!box||!out||document.getElementById('n2typeFilter'))return;box.insertAdjacentHTML('beforeend','<select id="n2typeFilter"><option value="">Tots els tipus</option><option value="income">Entrada</option><option value="expense">Sortida</option><option value="buy">Compra</option><option value="sell">Venda</option><option value="transfer">Transferència</option><option value="position">Ajust de posició</option></select><fieldset class="tx-categories" aria-label="Categories de moviment"><label><input type="checkbox" value="stock"> Borsa</label><label><input type="checkbox" value="crypto"> Cripto</label><label><input type="checkbox" value="card"> Targeta</label></fieldset><input id="n2from" type="date"><input id="n2to" type="date"><button type="button" class="n2btn" id="txAllDates">Tot l’historial</button><input id="n2min" type="number" placeholder="Import mín."><input id="n2max" type="number" placeholder="Import màx."><label><input id="showTotals" type="checkbox"> Mostrar subtotals</label><select id="n2group" hidden><option value="wallet">Subtotals per cartera</option><option value="type">Subtotals per tipus</option></select>');
  const now=new Date();
  q('n2from').value=nordMonth(now)+'-01';q('n2to').value=now.toLocaleDateString('sv-SE');
  function run(){
    const w=q('n2filterw').value,search=q('n2filter').value.trim().toLowerCase(),type=q('n2typeFilter').value;
    const from=q('n2from').value,to=q('n2to').value,min=q('n2min').value,max=q('n2max').value;
-   const rows=S.tx.filter(x=>(!w||x.w===w)&&(!search||[x.n,x.symbol,x.note].join(' ').toLowerCase().includes(search))&&(!type||x.t===type)&&(!from||x.d>=from)&&(!to||x.d<=to)&&(!min||x.a>=Number(min))&&(!max||x.a<=Number(max)));
+   const selected=new Set([...box.querySelectorAll('.tx-categories input:checked')].map(el=>el.value));
+   const crypto=selected.size?cryptoIds():null;
+   const rows=S.tx.filter(x=>(!selected.size||selected.has(transactionCategory(x,crypto)))&&(!w||x.w===w)&&(!search||[x.n,x.symbol,x.note].join(' ').toLowerCase().includes(search))&&(!type||x.t===type)&&(!from||x.d>=from)&&(!to||x.d<=to)&&(!min||x.a>=Number(min))&&(!max||x.a<=Number(max)));
    const totals=new Map(),group=q('n2group');
    group.hidden=!q('showTotals').checked;
    if(!group.hidden)for(const x of rows){
@@ -112,6 +120,7 @@ function filters(){const box=document.querySelector('#n2tx .n2toolbar'),out=docu
    const note=group.hidden?'':'<div class="n2note"><b>Subtotals:</b> '+([...totals].map(([key,v])=>E(key)+': '+M(v)).join(' · ')||'Sense moviments')+'</div>';
    out.innerHTML=note+table(rows.sort((a,b)=>(b.stamp||b.d).localeCompare(a.stamp||a.d)));
  }
+ q('txAllDates').onclick=()=>{q('n2from').value='';q('n2to').value='';run()};
  box.oninput=run;run();
 }
 function txType(x){
@@ -899,4 +908,7 @@ quoteButton.onclick=()=>window.updatePortfolioQuotes();
  #n2home .load-dates{font-size:12px;padding:8px}
  #n2home .return-summary{font-size:12px}
 }
+#nord2 #n2tx .tx-categories{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0;padding:6px 10px;border:1px solid #dce5ef;border-radius:9px;min-width:0}
+#nord2 #n2tx .tx-categories label{display:flex;align-items:center;gap:4px;cursor:pointer;font-size:13px}
+#nord2 #n2tx .tx-categories input{margin:0;width:16px;height:16px;min-height:0;accent-color:#2466c2}
 </style>
