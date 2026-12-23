@@ -143,8 +143,11 @@ function valuation(rows=S.tx,cutoff=new Date().toLocaleDateString('sv-SE')){
 window.addEventListener('nordPreferences',e=>Object.assign(S,e.detail));
 window.refreshNord=()=>{Object.assign(S,JSON.parse(localStorage.getItem(K)));render()};
 
-function historySeries(scope='invest'){
- const days=new Map(),rows=[],prices=new Map();for(const x of S.tx){if(!days.has(x.d))days.set(x.d,[]);days.get(x.d).push(x)} for(const quote of Object.values(S.marketQuotes||{})){if(!days.has(quote.date))days.set(quote.date,[])}
+function cryptoIds(){
+ return new Set(S.tx.filter(x=>investmentClass(x)==='Cripto').map(x=>x.symbol||x.n).filter(Boolean))
+}
+function historySeries(scope='invest',excluded=new Set()){
+ const days=new Map(),rows=[],prices=new Map();for(const x of S.tx){if(excluded.has(x.symbol||x.n))continue;if(!days.has(x.d))days.set(x.d,[]);days.get(x.d).push(x)} for(const [id,quote] of Object.entries(S.marketQuotes||{})){if(excluded.has(id))continue;if(!days.has(quote.date))days.set(quote.date,[])}
  let previous=0,contributed=0;return [...days.keys()].sort().map(d=>{
  const events=days.get(d);
  // Paired migrations are internal, not deposits and withdrawals.
@@ -206,7 +209,7 @@ function periodMetrics(p,prev,year){
  flows.unshift({d:year?(year.length===4?year+'-01-01':year):p[0].d,n:-start});flows.push({d:p.at(-1).d,n:end});
  return {missing,net:missing?null:net,twr:missing?null:p.reduce((s,x)=>s*x.ratio,1)-1,tir:missing?null:irr(flows)}
 }
-function analysisPanel(out,p,all,twr){
+function analysisPanel(out,p,all,twr,excluded){
  const months=new Map();
  for(const x of p){
    const key=x.d.slice(0,7);
@@ -234,7 +237,7 @@ function analysisPanel(out,p,all,twr){
  compare.oninput=()=>compare.querySelector('output').textContent=twr==null?'Valoració insuficient':!rate.value?'Introdueix el rendiment acumulat de l’índex.':'Diferència TTWROR respecte a '+(name.value||'l’índex')+': '+(100*twr-rate.valueAsNumber).toFixed(2)+' punts percentuals';
  compare.oninput();
  const picker=distribution.querySelector('select'),limit=distribution.querySelector('input');
- const lots=holdings(),priced=lots.filter(x=>currentValue(x)>0),total=sum(priced,currentValue);
+ const lots=holdings().filter(p=>!excluded.has(p.id)),priced=lots.filter(x=>currentValue(x)>0),total=sum(priced,currentValue);
  function weights(){
    const groups=new Map(),assets=new Map();
    for(const lot of priced){
@@ -249,9 +252,10 @@ function analysisPanel(out,p,all,twr){
  picker.onchange=e=>{e.stopPropagation();weights()};limit.oninput=weights;weights();
 }
 function showEvolution(){
- const dlg=q('n2evolution'),scope=dlg.querySelector('#seriesScope')?.value||'invest',all=historySeries(scope),year=dlg.querySelector('select')?.value||'',mode=dlg.querySelector('#historyMode')?.value||'Línia';
- dlg.innerHTML='<article class="n2panel"><h2>Rendiment de la cartera</h2><div class="n2toolbar"><label>Període <select><option value="">Màxim</option><option value="1D">Dia</option><option value="1W">Setmana</option><option value="1M">Mes</option><option value="3M">3 mesos</option><option value="6M">6 mesos</option><option value="YTD">YTD</option><option value="1Y">1 any</option><option value="5Y">5 anys</option>'+[...new Set(all.map(p=>p.d.slice(0,4)))].reverse().map(y=>'<option>'+y+'</option>').join('')+'</select></label><label>Àmbit <select id="seriesScope"><option value="invest">Inversions</option><option value="cash">Líquid</option><option value="both">Ambdós</option></select></label><label>Vista <select id="historyMode"><option>Línia</option><option>Barres</option><option>Mapa mensual</option></select></label><label><input id="compoundInterest" type="checkbox" checked> Interès compost</label></div><section></section></article>';
- dlg.querySelector('select').value=year;dlg.querySelector('#historyMode').value=mode;dlg.querySelector('#seriesScope').value=scope;
+ const dlg=q('n2evolution'),scope=dlg.querySelector('#seriesScope')?.value||'invest',compoundEnabled=dlg.querySelector('#compoundInterest')?.checked??true,
+ excluded=scope==='invest'?cryptoIds():new Set(),all=historySeries('invest',excluded),year=dlg.querySelector('select')?.value||'',mode=dlg.querySelector('#historyMode')?.value||'Línia';
+ dlg.innerHTML='<article class="n2panel"><h2>Rendiment de la cartera</h2><div class="n2toolbar"><label>Període <select><option value="">Màxim</option><option value="1D">Dia</option><option value="1W">Setmana</option><option value="1M">Mes</option><option value="3M">3 mesos</option><option value="6M">6 mesos</option><option value="YTD">YTD</option><option value="1Y">1 any</option><option value="5Y">5 anys</option>'+[...new Set(all.map(p=>p.d.slice(0,4)))].reverse().map(y=>'<option>'+y+'</option>').join('')+'</select></label><label>Àmbit <select id="seriesScope"><option value="invest">Inversions</option><option value="withCrypto">Inversions + criptos</option></select></label><label>Vista <select id="historyMode"><option>Línia</option><option>Barres</option><option>Mapa mensual</option></select></label><label><input id="compoundInterest" type="checkbox" checked> Interès compost</label></div><section></section></article>';
+ dlg.querySelector('select').value=year;dlg.querySelector('#historyMode').value=mode;dlg.querySelector('#seriesScope').value=scope;dlg.querySelector('#compoundInterest').checked=compoundEnabled;
  const draw=()=>{if(dlg.querySelector('#seriesScope').value!==scope){showEvolution();return}
  const period=dlg.querySelector('select').value,out=dlg.querySelector('section'),today=new Date(),date=new Date(today);
  const calendar=/^\d{4}$/.test(period);if(period==='YTD')date.setMonth(0,1);else if(period.endsWith('M')){const day=date.getDate();date.setDate(1);date.setMonth(date.getMonth()-parseInt(period));const max=new Date(date.getFullYear(),date.getMonth()+1,0).getDate();date.setDate(Math.min(day,max))}
@@ -262,7 +266,7 @@ function showEvolution(){
  const monthly=new Map();for(const point of p){const key=point.d.slice(0,7),month=monthly.get(key)||{factor:1};month.end=point;month.interest=point.interest;month.contributed=point.contributed;month.factor*=point.ratio;month.unknown||=point.unknown;monthly.set(key,month)}
 
  const line=dlg.querySelector('#historyMode').value==='Línia',compound=dlg.querySelector('#compoundInterest').checked;
- out.innerHTML='<h3>'+(line?'Valor estimat de l’àmbit (€)':'Rendiment mensual estimat (%)')+'</h3>'+(line&&compound&&!p.at(-1).incomplete?'<div class="series-end">'+DN(p.at(-1).d)+' · Valor: <b>'+M(p.at(-1).invest)+'</b> · Invertit: <b>'+M(p.at(-1).contributed)+'</b></div>':'')+(line?chart(p.map(x=>({...x,total:x.invest})),compound):monthlyPlot(monthly,dlg.querySelector('#historyMode').value,compound))+'<p class="n2muted">Estimació amb preus d’operació del CSV. Sense cotitzacions de tancament, els rendiments mensuals poden diferir fins i tot de signe.</p><div class="n2cards"><div class="n2card">Capital net invertit · '+DN(p.at(-1).d)+'<br>'+(!p.at(-1).incomplete?M(p.at(-1).contributed):'—')+'</div><div class="n2card">Valor actual · '+DN(all.at(-1).d)+'<br>'+(!all.at(-1).incomplete?M(all.at(-1).invest):'—')+'</div><div class="n2card">Retorn de l’àmbit seleccionat<br>'+signed(net,M)+'</div><div class="n2card">Per temps · TTWROR acumulat<br>'+signed(twr)+'</div><div class="n2card">Per diners · TIR anualitzada<br>'+signed(tir)+'</div></div>'+(missing?'<p>Sense valoració suficient: '+p.filter(x=>x.unknown).map(x=>DN(x.d)).join(', ')+'.</p>':'');analysisPanel(out,p,all,twr)};
+ out.innerHTML='<h3>'+(line?'Valor estimat de l’àmbit (€)':'Rendiment mensual estimat (%)')+'</h3>'+(!p.at(-1).incomplete?'<div class="series-end">'+DN(p.at(-1).d)+' · Valor: <b>'+M(p.at(-1).invest)+'</b> · Invertit: <b>'+M(p.at(-1).contributed)+'</b></div>':'')+(line?chart(p.map(x=>({...x,total:x.invest})),compound):monthlyPlot(monthly,dlg.querySelector('#historyMode').value,compound))+'<p class="n2muted">Estimació amb preus d’operació del CSV. Sense cotitzacions de tancament, els rendiments mensuals poden diferir fins i tot de signe.</p><div class="n2cards"><div class="n2card">Retorn de l’àmbit seleccionat<br>'+signed(net,M)+'</div><div class="n2card">Per temps · TTWROR acumulat<br>'+signed(twr)+'</div><div class="n2card">Per diners · TIR anualitzada<br>'+signed(tir)+'</div></div>'+(missing?'<p>Sense valoració suficient: '+p.filter(x=>x.unknown).map(x=>DN(x.d)).join(', ')+'.</p>':'');analysisPanel(out,p,all,twr,excluded)};
  dlg.onchange=draw;draw()
 }
 function sortTable(header){
@@ -274,11 +278,18 @@ function sortTable(header){
  const body=table.tBodies[0];if(body)body.append(...Array.from(body.rows).sort((a,b)=>{const x=key(a),y=key(b);return (asc?1:-1)*(typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'ca',{numeric:true}))}))
 }
 document.addEventListener('click',e=>{const th=e.target.closest('#nord2 table th');if(th)sortTable(th)});
-function render(){q('priceStamp').textContent=latestQuoteCheck();q('n2date').textContent=new Intl.DateTimeFormat('ca-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date);q('n2user').textContent=E(S.user);const val=valuation(),history=historySeries(),metrics=periodMetrics(history),wealth=historySeries("both");let y=S.tx.filter(x=>x.d.startsWith(yr)),net=sum(y,V),inc=sum(y,x=>Math.max(0,V(x))),out=sum(y,x=>Math.max(0,-V(x)));q('n2home').innerHTML=`<div class="n2cards"><div class="n2card" data-n2="invest"><div class="n2muted">Patrimoni estimat · últim preu disponible</div><div class="n2value">${val.incomplete?"Valoració incompleta":M(val.total)}</div></div><div class="n2card" data-n2="invest"><div class="n2muted">Inversions · estimació</div><div class="n2value n2up">${val.incomplete?"Falten dades":M(val.total-sum(S.tx,V))}</div></div><div class="n2card" data-n2="cash"><div class="n2muted">Flux net ${yr}</div><div class="n2value ${net>=0?'n2up':'n2down'}">${M(net)}</div><span class="n2muted">Objectiu mensual: ${M(nordGoalAt(S,nordMonth()))}</span></div><div class="n2card" data-n2="tx"><div class="n2muted">Moviments</div><div class="n2value">${S.tx.length}</div><span class="n2muted">${S.wallets.length} carteres · offline disponible</span></div></div><div class="n2grid"><div><div class="n2panel"><div class="n2head"><h2>Evolució del patrimoni</h2><span class="n2pill">Mensual</span></div><button id="evolutionDetail" class="n2btn" style="width:100%" title="Veure per any i rendiment">${chart(wealth)}Veure per any i rendiment →</button><div class="n2note">Última transacció: <b>${S.tx.length?DN(S.tx.map(x=>x.d).sort().at(-1)):"Sense dades"}</b></div></div><div class="n2panel"><div class="n2head"><h2>Principals actius</h2><button class="n2btn" data-n2="invest">Veure detall →</button></div>${[...val.groups].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<p>${E(k)} <b>${M(n)}</b></p>`).join("")}</div></div><div><div class="n2panel"><div class="n2head"><h2>Flux de caixa</h2><button class="n2btn" data-n2="cash">Veure mesos →</button></div><p class="n2up">Entrades: <b>+${M(inc)}</b></p><p class="n2down">Sortides: <b>−${M(out)}</b></p><div class="n2note">${net>=0?'Flux positiu':'Flux negatiu'}: <b>${M(net)}</b></div></div><div class="n2panel"><div class="n2head"><h2>Líquid per cartera</h2><span class="n2pill">${S.wallets.length}</span></div>${S.wallets.map(w=>`<p>${E(w.name)} <b style="float:right">${M(sum(S.tx.filter(x=>x.w===w.id),V))}</b></p>`).join('')}</div><div class="n2cards" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="n2card" data-n2="evolution">TTWROR acumulat · estimat<br>${signed(metrics.twr)}</button><button class="n2card" data-n2="evolution">TIR anualitzada · estimada<br>${signed(metrics.tir)}</button></div></div></div>`;
-q('n2invest').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Inversions</h2><div class="n2muted">Posicions obertes · Selecciona un actiu per veure’n les transaccions.</div></div><strong title="Suma a l’últim preu disponible">${portfolioValue()}</strong></div><div class="n2toolbar"><select id="investmentOp"><option value="">Totes les carteres</option>${S.wallets.map(w=>`<option value="${E(w.id)}">${E(w.name)}</option>`).join("")}</select><input id="n2search" placeholder="Nom o ISIN"><select id="n2class"><option value="">Totes les classes</option><option>Inversions</option><option>Cripto</option><option>P2P</option></select></div><div id="n2assettable">${holdingsPanel()}</div><p id="marketInfo" role="status">${E(latestQuoteCheck())}</p><button id="marketConfig" class="n2btn">Equivalències de mercat</button></div>`;
+function lastDate(rows){
+ const date=rows.reduce((last,x)=>x.d>last?x.d:last,'');
+ return date?DN(date):'—'
+}
+function render(){updateQuoteHeader();q('n2date').textContent=new Intl.DateTimeFormat('ca-ES',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date);q('n2user').textContent=E(S.user);const val=valuation(),history=historySeries('invest',cryptoIds()),metrics=periodMetrics(history),wealth=historySeries("both");let y=S.tx.filter(x=>x.d.startsWith(yr)),net=sum(y,V),inc=sum(y,x=>Math.max(0,V(x))),out=sum(y,x=>Math.max(0,-V(x)));q('n2home').innerHTML=`<div class="n2note load-dates">Última transacció: <b>${lastDate(S.tx.filter(x=>['buy','sell'].includes(x.t)))}</b> · Últim moviment: <b>${lastDate(S.tx)}</b></div><div class="n2cards"><div class="n2card" data-n2="invest"><div class="n2muted">Patrimoni estimat · últim preu disponible</div><div class="n2value">${val.incomplete?"Valoració incompleta":M(val.total)}</div></div><div class="n2card" data-n2="invest"><div class="n2muted">Inversions · estimació</div><div class="n2value n2up">${val.incomplete?"Falten dades":M(val.total-sum(S.tx,V))}</div></div><button class="n2card return-summary" data-n2="evolution" title="Inversions sense criptos · estimació">
+ <small>Rendiment · sense criptos</small><span>TTWROR acumulat ${signed(metrics.twr)}</span>
+ <span>TIR anualitzada ${signed(metrics.tir)}</span>
+ </button><div class="n2card" data-n2="cash"><div class="n2muted">Flux net ${yr}</div><div class="n2value ${net>=0?'n2up':'n2down'}">${M(net)}</div><span class="n2muted">Objectiu mensual: ${M(nordGoalAt(S,nordMonth()))}</span></div></div><div class="n2grid"><div><div class="n2panel"><div class="n2head"><h2>Evolució del patrimoni</h2><span class="n2pill">Mensual</span></div><button id="evolutionDetail" class="n2btn" style="width:100%" title="Veure per any i rendiment">${chart(wealth)}Veure per any i rendiment →</button></div><div class="n2panel"><div class="n2head"><h2>Principals actius</h2><button class="n2btn" data-n2="invest">Veure detall →</button></div>${[...val.groups].sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<p>${E(k)} <b>${M(n)}</b></p>`).join("")}</div></div><div><div class="n2panel"><div class="n2head"><h2>Flux de caixa</h2><button class="n2btn" data-n2="cash">Veure mesos →</button></div><p class="n2up">Entrades: <b>+${M(inc)}</b></p><p class="n2down">Sortides: <b>−${M(out)}</b></p><div class="n2note">${net>=0?'Flux positiu':'Flux negatiu'}: <b>${M(net)}</b></div></div><div class="n2panel"><div class="n2head"><h2>Líquid per cartera</h2><span class="n2pill">${S.wallets.length}</span></div>${S.wallets.map(w=>`<p>${E(w.name)} <b style="float:right">${M(sum(S.tx.filter(x=>x.w===w.id),V))}</b></p>`).join('')}</div></div></div>`;
+q('n2invest').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Inversions</h2><div class="n2muted">Posicions obertes · Selecciona un actiu per veure’n les transaccions.</div></div><strong title="Suma a l’últim preu disponible">${portfolioValue()}</strong></div><div class="n2toolbar"><select id="investmentOp"><option value="">Totes les carteres</option>${S.wallets.map(w=>`<option value="${E(w.id)}">${E(w.name)}</option>`).join("")}</select><input id="n2search" placeholder="Nom o ISIN"><select id="n2class"><option value="">Totes les classes</option><option>Inversions</option><option>Cripto</option><option>P2P</option></select></div><div id="n2assettable">${holdingsPanel()}</div></div>`;
 q('n2cash').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Flux de caixa mensual</h2><label>Any <select id="cashYear">${[...new Set([String(yr),...S.tx.map(x=>x.d.slice(0,4))])].sort().reverse().map(y=>`<option ${Number(y)===cashYear?"selected":""}>${y}</option>`).join("")}</select></label><div class="n2muted">Objectius futurs sense reescriure els mesos passats.</div></div><div class="n2card"><div class="n2muted">Objectiu actual</div><div class="n2value">${M(nordGoalAt(S,nordMonth()))}</div></div><div class="n2card" title="Flux acumulat dels mesos amb objectiu dividit per la suma dels objectius fins avui"><div class="n2muted">% aconseguit · ${cashYear}</div><div class="n2value">${annualProgress(cashYear)}</div></div><span class="n2actiongroup"><button class="n2btn n2primary" id="n2goal">⚑ Editar objectiu</button><button type="button" class="n2btn" data-open-csv>↥ Carregar CSV</button></span></div><table class="n2table"><thead><tr><th>Mes</th><th>Flux net (€)</th><th>Flux net (%)</th><th>% de l’objectiu assolit</th></tr></thead><tbody>${Array.from({length:12},(_,i)=>{let m=String(i+1).padStart(2,'0'),r=S.tx.filter(x=>x.d.startsWith(`${cashYear}-${m}`)),n=sum(r,V),en=sum(r,x=>Math.max(0,V(x))),ou=sum(r,x=>Math.max(0,-V(x)));const key=cashYear+"-"+m,goal=nordGoalAt(S,key),result=nordGoalResult(goal,n,key,nordMonth());return `<tr><td data-key="${m}">${new Intl.DateTimeFormat('ca-ES',{month:'long'}).format(new Date(`${cashYear}-${m}-01`))}</td><td class="${n>=0?'n2up':'n2down'}"><b>${M(n)}</b><small class="cash-breakdown">Entrades ${M(en)} · Sortides ${M(ou)}</small></td><td class="${n>=0?'n2up':'n2down'}" data-number="${en?n/en:''}"><span title="Flux net dividit per les entrades">${percent(en?n/en:null)}</span></td><td class="${result.color}" data-number="${result.ratio??''}" title="Flux net dividit per l’objectiu">${percent(result.ratio)}</td></tr>`}).join('')}</tbody></table></div>`;
 q('n2tx').innerHTML=`<div class="n2panel"><div class="n2head"><div><h2>Transaccions</h2><div class="n2muted">Consulta tot el recorregut fins al resultat actual.</div></div><span class="n2actiongroup"><button class="n2btn n2primary" id="n2newtx">＋ Nova operació</button><button type="button" class="n2btn" data-open-csv>↥ Carregar CSV</button></span></div><div class="n2toolbar"><select id="n2filterw"><option value="">Totes les carteres</option>${S.wallets.map(w=>`<option value="${w.id}">${E(w.name)}</option>`).join('')}</select><input id="n2filter" placeholder="Moviment o ISIN"></div><div id="n2txtable"></div></div>`;
-q('n2settings').innerHTML=`<div class="n2panel" id="walletPanel"><div class="n2head"><h2>Carteres</h2><button class="n2btn" id="n2wallet">＋ Afegir cartera</button></div>${S.wallets.map(w=>`<p style="border-top:1px solid #e6ebf2;padding-top:10px">${E(w.name)} <span class="n2muted">${E(w.kind)}</span></p>`).join('')}</div><div class="n2panel n2note">Seguretat: tenir el projecte no dona accés a Gmail/Drive. L’accés real requereix OAuth i permisos mínims. No guardis claus de Gmail al navegador ni al codi client; una implementació multiusuari necessita backend, HTTPS i secrets al servidor.</div>`;bind();}
+q('n2settings').innerHTML=`<div class="n2panel" id="walletPanel"><div class="n2head"><h2>Carteres</h2><button class="n2btn" id="n2wallet">＋ Afegir cartera</button></div>${S.wallets.map(w=>`<p style="border-top:1px solid #e6ebf2;padding-top:10px">${E(w.name)} <span class="n2muted">${E(w.kind)}</span></p>`).join('')}</div><div class="n2panel"><button id="marketConfig" class="n2btn">Equivalències de mercat</button></div><div class="n2panel n2note">Seguretat: tenir el projecte no dona accés a Gmail/Drive. L’accés real requereix OAuth i permisos mínims. No guardis claus de Gmail al navegador ni al codi client; una implementació multiusuari necessita backend, HTTPS i secrets al servidor.</div>`;bind();}
 let amountsVisible=false;
 document.body.classList.add('private');
 new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes){
@@ -345,6 +356,15 @@ function quoteLabel(quote){
 function latestQuoteCheck(){
  const d=Object.values(S.marketQuotes||{}).map(q=>q.checkedAt).filter(Boolean).sort().at(-1);
  return d?'Última actualització de preus: '+new Date(d).toLocaleString('ca-ES'):'Preus: cap actualització en línia';
+}
+let quoteWarning='';
+function updateQuoteHeader(warning=quoteWarning){
+ quoteWarning=warning;
+ q('priceStamp').textContent=latestQuoteCheck()+(warning?' · '+warning:'')
+}
+function finishQuotes(warning=''){
+ const status=q('quoteResult');status.hidden=true;status.textContent='';
+ updateQuoteHeader(warning)
 }
 let quoteKey='',quoting=false;
 function configureMarket(){
@@ -442,13 +462,13 @@ async function refreshSheetQuotes(){
  quoting=true;button.disabled=true;
  try{
    const ids=[...new Set(holdings().map(p=>p.id).filter(Boolean))];
-   if(!ids.length)return report('No hi ha posicions obertes.');
-   if(!window.nordQuoteConnected?.())return report('Connecta amb Google a Configuració per actualitzar les cotitzacions.');
+   if(!ids.length)return finishQuotes('No hi ha posicions obertes.');
+   if(!window.nordQuoteConnected?.())return finishQuotes('Connecta amb Google a Configuració per actualitzar les cotitzacions.');
    const issues=new Map(),updated=new Set(),total=ids.length;
    const folder=dataFolder();
    status.setAttribute('role','status');
    S.marketQuotes??={};
-   let done=0,viaTradegate=0;
+   let done=0;
    const summary=()=>updated.size+' de '+total+' actualitzats · '+(done-updated.size)+' sense actualitzar · '+(total-done)+(total-done===1?' pendent':' pendents');
    const details=()=>[...issues].map(([id,why])=>id+' ('+why+')').join(' · ');
    try{
@@ -477,28 +497,28 @@ async function refreshSheetQuotes(){
          if(previous?.tradeTime&&(!quote.tradeTime||previous.tradeTime>quote.tradeTime)){
            issues.set(id,'sense hora o preu anterior al desat');continue
          }
-         if(quote.provider==='Tradegate')viaTradegate++;
+
          issues.delete(id);
          S.marketQuotes[id]=quote;updated.add(id);changed=true;
        }
        done+=group.length;
        if(changed){save();render()}
      }
-     report('Consulta acabada: '+summary()+'. Google Finance: '+(updated.size-viaTradegate)+' · Tradegate: '+viaTradegate+'. '+details());
-   }catch(error){report('Cotitzacions · Consulta interrompuda: '+summary()+'. '+error.message+' '+details())}
+     finishQuotes(issues.size?'Sense actualitzar: '+details():'');
+   }catch(error){finishQuotes('Consulta interrompuda: '+error.message+' · Sense actualitzar: '+ids.filter(id=>!updated.has(id)).join(', '))}
  }finally{quoting=false;button.disabled=false}
 }
 function dataFolder(){return q('driveDirectoryUrl')?.value.trim()??S.driveDirectoryUrl??''}
 async function refreshMarket(){
- if(quoting)return;if(!quoteKey){if(window.nordGoogleQuotes)return refreshSheetQuotes();configureMarket();return}quoting=true;let count=0;const failures=[];const status=()=>q('marketInfo');
- try{for(const id of new Set(holdings().map(p=>p.id))){if(status())status().textContent='Consultant '+id+'…';
+ if(quoting)return;if(!quoteKey){if(window.nordGoogleQuotes)return refreshSheetQuotes();configureMarket();return}quoting=true;let count=0;const failures=[];const status=q('quoteResult');status.hidden=false;
+ try{for(const id of new Set(holdings().map(p=>p.id))){status.textContent='Consultant '+id+'…';
  const code=S.marketSymbols?.[id]||id,url=new URL('https://api.twelvedata.com/quote');const [ticker,exchange]=code.split(':');url.searchParams.set('symbol',ticker);if(exchange)url.searchParams.set('exchange',exchange);url.searchParams.set('interval','1min');
  try{const response=await fetch(url,{headers:{Authorization:'apikey '+quoteKey},cache:'no-store'}),v=await response.json();if(!response.ok||v.status==='error')throw Error('símbol, quota o permís del pla');
  if(v.currency!=='EUR'&&v.currency_quote!=='Euro')throw Error('cal una cotització en EUR');const price=Number(v.close),date=String(v.datetime||'').slice(0,10);
  if(!(price>0)||!Number.isFinite(price)||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('cotització no vàlida');
  S.marketQuotes??={};S.marketQuotes[id]={price,date,checkedAt:new Date().toISOString()};count++}catch(error){failures.push(id+': '+error.message)}}
- if(count){save();render()}if(status())status().textContent=latestQuoteCheck()+' '+count+' cotitzacions actualitzades. '+failures.join(' · ')
- }finally{quoting=false}
+ if(count){save();render()}
+ }finally{quoting=false;finishQuotes(failures.length?'Sense actualitzar: '+failures.join(' · '):'')}
 }
 function filterAssets(){q('n2assettable').innerHTML=holdingsPanel(q('n2search').value.trim().toLowerCase(),q('n2class').value,q('investmentOp').value)}
 
@@ -553,6 +573,18 @@ function prepareImport(rows,wallet,selected,until,existing){
  return {added,counts,updated};
 }
 function toggleTrade(){q('manualTrade').style.display=['buy','sell'].includes(q('n2t').value)?'block':'none'}q('n2t').addEventListener('change',toggleTrade);toggleTrade();
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||event.defaultPrevented||event.isComposing)return;
+ const dialog=[...document.querySelectorAll('dialog[open]')].at(-1);
+ if(dialog){
+   event.preventDefault();
+   if(dialog.requestClose)dialog.requestClose();else dialog.close();
+   return
+ }
+ const modal=[...document.querySelectorAll('.n2modal.open')].at(-1);
+ if(modal){event.preventDefault();modal.querySelector('.n2close')?.click()}
+ else q('addMenu').open=false
+});
 function openTx(){toggleTrade();q('manualUnits').value='';q('manualFee').value='0';q('manualSymbol').value='';q('n2d').value=new Date().toISOString().slice(0,10);wallets();q('n2modal').classList.add('open')}document.querySelectorAll('.n2close').forEach(x=>x.onclick=()=>x.closest('.n2modal').classList.remove('open'));q('n2new').onclick=()=>{q('addMenu').open=false;if(q('n2invest').classList.contains('active'))q('n2t').value='buy';openTx()};q('n2import').onclick=()=>{q('addMenu').open=false;q('n2until').value=new Date(Date.now()-86400000).toISOString().slice(0,10);q('n2saveimp').textContent='Carregar nous';wallets();setGroups();q('n2impmodal').classList.add('open')};q('n2form').onsubmit=e=>{e.preventDefault();const type=q('n2t').value,trade=['buy','sell'].includes(type),name=q('n2n').value.trim(),prior=S.tx.find(x=>x.n===name&&x.symbol);if(trade&&!navigator.onLine&&!prior&&!S.tx.some(x=>x.n===name)){alert('Offline: aquest actiu no és a l’historial.');return}const extra={};if(trade){const amount=Number(q('n2a').value),fee=Number(q('manualFee').value),units=Number(q('manualUnits').value);if(!(units>0)){alert('Indica les unitats de la compra o venda.');return}Object.assign(extra,{units:type==='buy'?units:-units,price:amount/units,executionPrice:amount/units,fee,cashNet:(type==='buy'?-amount:amount)-fee,symbol:q('manualSymbol').value.trim().toUpperCase()||prior?.symbol||name,stamp:q('n2d').value})}S.tx.push({...extra,d:q('n2d').value,t:q('n2t').value,a:Number(q('n2a').value),w:q('n2w').value,n:q('n2n').value,c:q('n2c').value,note:q('n2note').value});save();q('n2modal').classList.remove('open');render();if(e.submitter?.value==='sync')document.querySelector('[data-sync]').click()};let ir=[];const groups={importCash:'Líquid',importExchange:'Borsa',importP2P:'P2P'};
 function setGroups(){const wallet=S.wallets.find(w=>w.id===q('n2iw').value);for(const [id,type] of Object.entries(groups)){q(id).disabled=!capabilities(wallet).includes(type);q(id).checked=!q(id).disabled}}
 q('n2iw').onchange=setGroups;
@@ -856,4 +888,15 @@ quoteButton.onclick=()=>window.updatePortfolioQuotes();
 }
 #nord2 #addMenu:not([open])>button.n2btn{display:none!important}
 #nord2 #addMenu[open]>button.n2btn{display:block!important}
+</style>
+<style>
+#n2home .load-dates{margin:0 0 12px}
+#n2home .return-summary{display:grid;align-content:center;gap:8px;font:inherit;font-size:13px;text-align:left;color:#64748b}
+.return-summary span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px}
+#n2evolution .n2cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:850px){
+ #nord2 #n2evolution .n2cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #n2home .load-dates{font-size:12px;padding:8px}
+ #n2home .return-summary{font-size:12px}
+}
 </style>
