@@ -61,6 +61,7 @@ function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':
 function loadCsv(file){if(!/\.csv$/i.test(file.name)){importStatus.textContent='Selecciona un fitxer CSV.';return}if(file.size>20*1024*1024){importStatus.textContent='El fitxer supera el límit local de 20 MB.';return}const reader=new FileReader();reader.onload=()=>{try{const rows=parseCsv(String(reader.result||''));if(rows.length<2)throw new Error('empty');const headers=rows[0];importedRows=rows.slice(1).map(row=>Object.fromEntries(headers.map((h,i)=>[h,row[i]??''])));importStatus.textContent=`${file.name}: ${importedRows.length} registres i ${headers.length} columnes. Dades llegides localment.`;importPreview.hidden=false;importPreview.innerHTML=`<table><thead><tr>${headers.map(h=>`<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.slice(1,6).map(row=>`<tr>${headers.map((_,i)=>`<td>${escapeHtml(row[i])}</td>`).join('')}</tr>`).join('')}</tbody></table>`;importSave.disabled=false}catch(err){importedRows=[];importSave.disabled=true;importStatus.textContent='No s’ha pogut interpretar el CSV.'}};reader.readAsText(file,'UTF-8')}
 importSave.onclick=()=>{if(importedRows.length){importStatus.textContent='Importació preparada. Falta connectar el Google Sheet de destinació; les dades continuen només al navegador.';importSave.disabled=true}};
 </script>
+<style>html.nordPrivate body>:not(#nordGate){visibility:hidden!important}#nordGate::backdrop{background:#101b32}#nordGate button{background:#3268e9;color:white;border:0;padding:12px;border-radius:10px;width:100%}</style><script>document.documentElement.classList.add("nordPrivate")</script>
 <style>
 #nord2{min-height:100vh;background:#f4f7fb;color:#172033;font:14px Inter,system-ui,sans-serif;display:flex}#nord2 *{box-sizing:border-box}#nord2 .n2side{width:230px;background:#0b1220;color:#fff;padding:22px 14px;display:flex;flex-direction:column;gap:22px}#nord2 .n2brand{font-size:20px;font-weight:800;padding:8px}#nord2 .n2nav{display:grid;gap:6px}#nord2 button{cursor:pointer;border:0;font:inherit}#nord2 .n2nav button{background:transparent;color:#9da9c0;text-align:left;padding:11px;border-radius:9px}#nord2 .n2nav button.active,#nord2 .n2nav button:hover{background:#1b2940;color:#fff}#nord2 .n2main{flex:1;padding:28px;max-width:1450px;margin:auto}.n2top,.n2head{display:flex;justify-content:space-between;align-items:center;gap:12px}.n2h1{font-size:28px;margin:0 0 4px}.n2muted{color:#758198;font-size:12px}.n2btn{padding:9px 13px;border:1px solid #e6ebf2;border-radius:9px;background:#fff;color:#172033;font-weight:650}.n2primary{background:#3268e9;color:#fff;border-color:#3268e9}.n2cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}.n2card,.n2panel{background:#fff;border:1px solid #e6ebf2;border-radius:16px;padding:17px}.n2card{cursor:pointer}.n2value{font-size:24px;font-weight:800;margin:9px 0 5px}.n2up{color:#0ba477}.n2down{color:#e0525e}.n2grid{display:grid;grid-template-columns:1.35fr 1fr;gap:15px}.n2panel{margin-bottom:15px}.n2panel h2{font-size:16px;margin:0}.n2page{display:none}.n2page.active{display:block}.n2table{width:100%;border-collapse:collapse}.n2table th{font-size:11px;text-align:left;color:#758198;padding:0 7px 10px}.n2table td{font-size:12px;padding:10px 7px;border-top:1px solid #e6ebf2}.n2right{text-align:right}.n2toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.n2toolbar input,.n2toolbar select,.n2form input,.n2form select{padding:9px;border:1px solid #e6ebf2;border-radius:9px;background:#fff}.n2form{display:grid;grid-template-columns:repeat(2,1fr);gap:11px}.n2field{display:grid;gap:5px}.n2field.full{grid-column:1/-1}.n2field label{font-size:12px;color:#758198;font-weight:650}.n2pill{display:inline-block;background:#eef3ff;color:#315d9e;padding:4px 8px;border-radius:99px;font-size:11px;font-weight:700}.n2modal{position:fixed;inset:0;background:#17203388;display:none;place-items:center;padding:18px;z-index:20}.n2modal.open{display:grid}.n2box{background:#fff;border-radius:16px;padding:20px;width:min(700px,100%);max-height:90vh;overflow:auto}.n2modalhead{display:flex;justify-content:space-between;gap:10px;margin-bottom:16px}.n2modalhead h2{margin:0}.n2close{background:#f3f5f8;padding:6px 10px;border-radius:8px}.n2actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.n2note{padding:11px;background:#eef6ff;color:#315d9e;border-radius:9px;font-size:12px}.n2sort{cursor:pointer}.n2mobile{display:none}@media(max-width:900px){#nord2 .n2side{width:70px}.n2brand span,.n2nav span{display:none}.n2main{padding:20px}.n2cards{grid-template-columns:repeat(2,1fr)}.n2grid{grid-template-columns:1fr}}@media(max-width:600px){#nord2 .n2side{display:none}#nord2 .n2main{padding:16px 12px 70px}.n2h1{font-size:22px}.n2cards{gap:8px}.n2value{font-size:18px}.n2mobile{position:fixed;display:flex;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e6ebf2;z-index:15;justify-content:space-around;padding:9px}.n2mobile button{background:none;color:#758198;font-size:10px}.n2mobile button.active{color:#3268e9;font-weight:800}.n2form{grid-template-columns:1fr}.n2field.full{grid-column:auto}.n2panel{overflow:auto}} #nord2:has(#n2settings.active) .n2top>div:last-child{display:none!important} #nord2 th{cursor:pointer}#nord2 th:after{content:' ↕'}#nord2 th[aria-sort=ascending]:after{content:' ↑'}#nord2 th[aria-sort=descending]:after{content:' ↓'}
 </style>
@@ -68,6 +69,208 @@ importSave.onclick=()=>{if(importedRows.length){importStatus.textContent='Import
 <div id="n2modal" class="n2modal"><div class="n2box"><div class="n2modalhead"><div><h2>Nova transacció</h2><div class="n2muted">Afegeix-la a una cartera concreta.</div></div><button class="n2close">×</button></div><form id="n2form" class="n2form"><div class="n2field"><label>Data</label><input id="n2d" type="date" required></div><div class="n2field"><label>Tipus</label><select id="n2t"><option value="income">Entrada líquida</option><option value="expense">Sortida líquida</option><option value="buy">Compra d’actiu</option><option value="sell">Venda d’actiu</option><option value="transfer">Transferència</option></select></div><div class="n2field"><label>Cartera</label><select id="n2w"></select></div><div class="n2field"><label>Import (€)</label><input id="n2a" type="number" min="0" step="0.01" required></div><div class="n2field"><label>Nom/ticker</label><input id="n2n" placeholder="VWCE, nòmina..."></div><div class="n2field"><label>Classe</label><select id="n2c"><option>Inversions</option><option>Cripto</option><option>Efectiu</option></select></div><div class="n2field full" id="manualTrade"><label>Unitats <input id="manualUnits" type="number" step="any" min="0"></label><label>Comissió (€) <input id="manualFee" type="number" step="any" min="0" value="0"></label><label>ISIN o símbol <input id="manualSymbol"></label><small>Import sense comissió. Preu executat = import ÷ unitats.</small></div><div class="n2field full"><label>Nota</label><input id="n2note"></div><div class="n2actions n2field full"><button type="button" class="n2btn n2close">Cancel·lar</button><button class="n2btn n2primary">Guardar</button> <button class="n2btn" value="sync">Guardar i pujar al Sheet</button></div></form></div></div>
 <div id="n2impmodal" class="n2modal"><div class="n2box"><div class="n2modalhead"><div><h2>Importar CSV</h2><div class="n2muted">Per defecte fins ahir; pots incloure avui canviant la data. es detecten duplicats i cartera.</div></div><button class="n2close">×</button></div><div class="n2form"><div class="n2field full"><label>Fitxer CSV</label><input id="n2file" type="file" accept=".csv,text/csv"></div><div class="n2field"><label>Cartera</label><select id="n2iw"></select></div><div class="n2field"><label>Carregar fins</label><input id="n2until" type="date"></div><div class="n2field full"><div><label><input id="importCash" type="checkbox" checked> Flux líquid</label> <label><input id="importExchange" type="checkbox" checked> Borsa</label> <label><input id="importP2P" type="checkbox" checked> P2P</label></div></div></div><p id="n2status" class="n2note">Selecciona un fitxer. El procés és local al navegador.</p><div class="n2actions"><button class="n2btn n2close">Cancel·lar</button><button class="n2btn" type="button" data-sync>Pujar al Sheet</button><button id="n2saveimp" class="n2btn n2primary" disabled>Carregar nous</button></div></div></div>
 <script>
+(()=>{
+const disk=window.localStorage, K='nord-v2', V='nord-vault-v1', N='nord-local-v2';
+const b64=bytes=>{
+ let s='';
+ for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ return btoa(s)
+},unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function key(password,salt){const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function encrypt(value,password,salt){salt=salt||crypto.getRandomValues(new Uint8Array(16));const iv=crypto.getRandomValues(new Uint8Array(12)),k=await key(password,salt),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(value));return{salt:b64(salt),iv:b64(iv),cipher:b64(cipher)}}
+async function decrypt(v,password){const k=await key(password,unb64(v.salt));const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.cipher));return new TextDecoder().decode(plain)} window.nordVault={encrypt,decrypt,password:(label="Contrasenya local de Nord")=>new Promise(resolve=>{const d=document.createElement('dialog');d.innerHTML='<form method="dialog"><label>Contrasenya de Nord <input type="password" autocomplete="current-password"></label> <button value="ok">Continuar</button> <button>Cancel·lar</button></form>';d.querySelector("label").firstChild.textContent=label+" ";document.body.append(d);d.onclose=()=>{resolve(d.returnValue==='ok'?d.querySelector('input').value:null);d.remove()};d.showModal()})};
+let record=disk.getItem(N), legacy=disk.getItem(V), original=disk.getItem(K);
+let current=null, secret=null, salt, queue=Promise.resolve(), failure=false, locked=false, timer, hiddenTimer;
+const random=n=>crypto.getRandomValues(new Uint8Array(n));
+const gate=document.createElement('dialog');
+gate.id="nordGate";gate.style.cssText='border:0;border-radius:20px;padding:26px;width:min(350px,85vw);color:#182742;font:16px system-ui';
+document.body.append(gate);
+const setup=record===null&&legacy===null;
+gate.innerHTML='<form><strong>NORD · Cartera personal</strong><h2>'+(setup?'Protegeix aquest dispositiu':'Desbloqueja la cartera')+'</h2><p>'+(setup?'Tria una contrasenya local de 12 caràcters o més. Desa-la en un lloc segur: no la podem recuperar. No canvia la de Drive.':'Introdueix la contrasenya local de Nord.')+'</p><input aria-label="Contrasenya local" required type="password" autocomplete="'+(setup?'new':'current')+'-password">'+(setup?'<input aria-label="Repeteix la contrasenya" placeholder="Repeteix la contrasenya" required type="password" autocomplete="new-password">':'')+'<p role="alert"></p><button class="n2btn n2primary">'+(setup?'Xifrar i obrir':'Obrir cartera')+'</button></form>';
+for(const input of gate.querySelectorAll('input'))input.style.cssText='width:100%;padding:12px;margin:6px 0;border:1px solid #ccd4df;border-radius:10px;font-size:16px';
+gate.oncancel=e=>e.preventDefault();
+gate.showModal();
+if(!setup){
+ const forgot=document.createElement('button');
+ forgot.type='button';forgot.textContent='He oblidat la contrasenya';
+ forgot.style.cssText='background:transparent;color:#2753ac;margin-top:8px;text-decoration:underline';
+ gate.append(forgot);
+ forgot.onclick=async()=>{
+  const submit=gate.querySelector('form button');
+  if(submit.disabled)return;
+  if(!confirm('Reiniciar Nord en aquest navegador? Perdràs tots els canvis locals no sincronitzats. La còpia de Drive no es modifica. Per recuperar-la necessitaràs el compte de Google, la carpeta i la contrasenya del Sheet.'))return;
+  if(prompt('Acció irreversible. Escriu REINICIA per esborrar només les dades locals de Nord.')!=='REINICIA')return;
+  submit.disabled=forgot.disabled=true;
+  const clearNord=()=>{
+   if(disk.getItem(N)!==record||disk.getItem(K)!==original||disk.getItem(V)!==legacy)throw Error('conflict');
+   forgetDrive();sessionStorage.removeItem('nord-unlocked');
+   for(const name of [K,V,N])disk.removeItem(name);
+  };
+  try{
+   if(navigator.locks)await navigator.locks.request(N,clearNord);else clearNord();
+   location.reload()
+  }catch{
+   gate.querySelector('[role=alert]').textContent='No s’ha pogut reiniciar. Tanca les altres pestanyes de Nord i recarrega la pàgina.';
+   forgot.disabled=submit.disabled=false
+  }
+ }
+}
+window.addEventListener('storage',e=>{
+ if(e.storageArea===disk&&(!e.key||e.key===N&&e.newValue===null))location.reload()
+});
+const sessionKey='nord-drive-session';
+const tokenParams=iv=>({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(sessionKey)});
+let driveSession=null;
+function forgetDrive(){
+ driveSession=null;
+ try{sessionStorage.removeItem(sessionKey)}catch{}
+}
+async function rememberDrive(token,until){
+ const session=driveSession={token,until};
+ try{
+  const iv=random(12);
+  const bytes=await crypto.subtle.encrypt(tokenParams(iv),secret,new TextEncoder().encode(JSON.stringify(session)));
+  if(session===driveSession)sessionStorage.setItem(sessionKey,JSON.stringify({iv:b64(iv),cipher:b64(new Uint8Array(bytes))}))
+ }catch{forgetDrive()}
+}
+async function resumeDrive(){
+ try{
+  const saved=JSON.parse(sessionStorage.getItem(sessionKey));
+  if(!saved)return;
+  const bytes=await crypto.subtle.decrypt(tokenParams(unb64(saved.iv)),secret,unb64(saved.cipher));
+  const session=JSON.parse(new TextDecoder().decode(bytes));
+  if(session.until>Date.now()&&session.token)driveSession=session;else forgetDrive()
+ }catch{forgetDrive()}
+}
+function validate(raw){
+ const s=JSON.parse(raw);
+ if(!Array.isArray(s?.wallets)||!Array.isArray(s?.tx))throw Error('format');
+ return raw
+}
+async function openRecord(v,k){
+ const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.cipher));
+ return validate(new TextDecoder().decode(bytes))
+}
+async function persist(raw,verify=false){
+ const iv=random(12);
+ const bytes=await crypto.subtle.encrypt({name:'AES-GCM',iv},secret,new TextEncoder().encode(raw));
+ const next=JSON.stringify({salt:b64(salt),iv:b64(iv),cipher:b64(new Uint8Array(bytes))});
+ if(verify&&await openRecord(JSON.parse(next),secret)!==raw)throw Error('verify');
+ const commit=()=>{
+  if(disk.getItem(N)!==record||disk.getItem(K)!==original||disk.getItem(V)!==legacy)throw Error('conflict');
+  disk.setItem(N,next);
+  record=next;
+ };
+ if(navigator.locks)await navigator.locks.request(N,commit);else commit()
+}
+const storage={
+ getItem:k=>k===K?current:null,
+ setItem(k,raw){
+  if(k!==K||locked)throw Error('Cartera bloquejada');
+  current=validate(raw);
+  queue=queue.then(()=>persist(raw)).then(()=>failure=false).catch(()=>{
+   if(!failure)alert('No s’ha desat el canvi. Comprova l’espai i si hi ha una altra pestanya oberta. No tanquis Nord.');
+   failure=true
+  })
+ }
+};
+async function closeWallet(){
+ if(locked)return;
+ locked=true;
+ document.documentElement.classList.add('nordPrivate');document.documentElement.style.visibility='hidden';
+ document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ await queue;
+ if(failure){
+  document.documentElement.classList.add('nordPrivate');
+  document.documentElement.style.visibility='';
+  gate.querySelector('h2').textContent='Canvis sense desar';
+  gate.querySelector('p').textContent='No tanquis Nord. Desbloqueja per recuperar els canvis en memòria.';
+  const form=gate.querySelector('form');
+  form.querySelector('button').disabled=false;
+  form.querySelector('button').textContent='Desbloquejar';
+  if(setup)form.elements[1].remove();
+  document.body.append(gate);gate.showModal();
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   try{await openRecord(JSON.parse(record),await key(form.elements[0].value,salt))}
+   catch{return}
+   form.reset();gate.close();gate.remove();locked=false;
+   document.documentElement.classList.remove('nordPrivate');
+   document.dispatchEvent(new Event('nordResume'))
+  };
+  return
+ }
+ current=secret=null;
+ location.reload()
+}
+function protect(){
+ let deadline;
+ function reset(){
+  if(locked||document.hidden)return;
+  if(deadline&&Date.now()>=deadline)return closeWallet();
+  deadline=Date.now()+60000;
+  clearTimeout(timer);timer=setTimeout(closeWallet,60000)
+ }
+ for(const evt of ['pointerdown','keydown','wheel','touchmove'])document.addEventListener(evt,reset,true);
+ document.addEventListener('nordResume',()=>{deadline=0;reset()});
+ reset();
+ let away=0;
+ function visibility(){
+  clearTimeout(hiddenTimer);
+  if(document.hidden){
+   document.documentElement.classList.add('nordPrivate');
+   away=Date.now();hiddenTimer=setTimeout(closeWallet,30000)
+  }else if(locked||Date.now()>=deadline||(away&&Date.now()-away>=30000))closeWallet();
+  else{away=0;document.documentElement.classList.remove('nordPrivate')}
+ }
+ document.addEventListener('visibilitychange',visibility);
+ window.addEventListener('pageshow',e=>{if(e.persisted)closeWallet()});
+ visibility();
+ function panel(){
+  const target=document.getElementById('n2settings');
+  if(!target||document.getElementById('n2securityPanel'))return;
+  const p=document.createElement('div');p.className='n2panel';p.id='n2securityPanel';
+  p.innerHTML='<h2>Seguretat i privacitat</h2><p>Xifrat local actiu · Bloqueig després d’1 minut sense activitat o 30 segons en segon pla. El contingut s’oculta immediatament.</p><button class="n2btn" type="button">Bloquejar ara</button>';
+  p.querySelector('button').onclick=closeWallet;target.append(p)
+ }
+ new MutationObserver(panel).observe(document.body,{childList:true,subtree:true});panel()
+}
+gate.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const form=e.target,pass=form.elements[0].value,msg=form.querySelector('p[role]'),btn=form.querySelector('button');
+ if(btn.disabled)return;
+ if(setup&&(pass.length<12||pass!==form.elements[1].value)){msg.textContent='Comprova la longitud i que coincideixin les contrasenyes.';return}
+ btn.disabled=true;
+ try{
+  if(record!==null){
+   const v=JSON.parse(record);salt=unb64(v.salt);secret=await key(pass,salt);
+   current=await openRecord(v,secret);
+   if(original!==null||legacy!==null){
+    if(original!==null&&original!==current)throw Error('conflict');
+    if(legacy!==null&&original===null&&await decrypt(JSON.parse(legacy),pass)!==current)throw Error('conflict');
+    disk.removeItem(V);disk.removeItem(K);original=legacy=null
+   }
+  }else{
+   const previous=legacy===null?null:validate(await decrypt(JSON.parse(legacy),pass));
+   current=original===null?previous:validate(original);
+   salt=random(16);secret=await key(pass,salt);
+   if(current===null)current=JSON.stringify({user:'Alex',directory:'',goal:400,rate:6,wallets:[{id:'p',name:'Cartera principal',kind:'Broker'},{id:'c',name:'Compte remunerat',kind:'Banc'}],tx:[]});
+   {
+    await persist(current,true);
+    if(await openRecord(JSON.parse(disk.getItem(N)),secret)!==current)throw Error('verify');
+    if(disk.getItem(K)!==original||disk.getItem(V)!==legacy)throw Error('conflict');
+    disk.removeItem(V);disk.removeItem(K);original=legacy=null
+   }
+  }
+ }catch(err){
+  msg.textContent=err.name==='OperationError'?'Contrasenya incorrecta o dades danyades.':err.message==='conflict'?'Hi ha versions diferents. Tanca les altres pestanyes i revisa les còpies abans de continuar.':'No s’ha pogut obrir o xifrar la cartera. Comprova l’espai disponible. No esborris les dades.';
+  btn.disabled=false;return
+ }
+ await resumeDrive();form.reset();gate.close();gate.remove();
+ startNord(storage,closeWallet);
+ protect();if(!document.hidden)document.documentElement.classList.remove('nordPrivate')
+};
+function startNord(localStorage,restartNord){
 function nordMonth(date=new Date()){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')}
 function nordGoalAt(state,month){
  const history=state.goalHistory||{},key=Object.keys(history).filter(k=>k<=month).sort().at(-1);
@@ -155,8 +358,35 @@ window.refreshNord=()=>{Object.assign(S,JSON.parse(localStorage.getItem(K)));ren
 function cryptoIds(){
  return new Set(S.tx.filter(x=>investmentClass(x)==='Cripto').map(x=>x.symbol||x.n).filter(Boolean))
 }
-function historySeries(scope='invest',excluded=new Set()){
- const days=new Map(),rows=[],prices=new Map();for(const x of S.tx){if(excluded.has(x.symbol||x.n))continue;if(!days.has(x.d))days.set(x.d,[]);days.get(x.d).push(x)} for(const [id,quote] of Object.entries(S.marketQuotes||{})){if(excluded.has(id))continue;if(!days.has(quote.date))days.set(quote.date,[])}
+function openPositionHistory(excluded){
+ const today=new Date().toLocaleDateString('sv-SE'),holdings=new Map(),events=[];
+ const key=x=>JSON.stringify([x.w,x.symbol||x.n]);
+ const rows=S.tx.filter(x=>x.d<=today&&!excluded.has(x.symbol||x.n)).sort((a,b)=>(a.stamp||a.d).localeCompare(b.stamp||b.d));
+ // Track each sale against the units held immediately before it.
+ for(const x of rows){
+  const k=key(x),before=holdings.get(k)||0;
+  if(x.operation==='dividend'){if(before>0)events.push({x,k});continue}
+  if(!['buy','sell','position'].includes(x.t))continue;
+  if(!Number.isFinite(x.units))return null;
+  const after=before+x.units;
+  if(after < -1e-7)return null;
+  holdings.set(k,Math.abs(after)<1e-7?0:after);
+  events.push({x,k,remaining:x.units<0&&before>0?holdings.get(k)/before:1})
+ }
+ // Walk backwards: subsequent sales reduce earlier purchases and distributions proportionally.
+ const factors=new Map(),kept=[];
+ for(const {x,k,remaining} of events.reverse()){
+  const fraction=factors.get(k)??1;
+  if(x.units<0)factors.set(k,fraction*remaining);
+  if(!holdings.get(k)||!fraction)continue;
+  const weight=x.units<0?0:fraction;
+  kept.push({...x,units:(x.units||0)*weight,cashNet:V(x)*weight})
+ }
+ return kept.reverse()
+}
+function historySeries(scope='invest',excluded=new Set(),source=S.tx){
+ const symbols=source===S.tx?null:new Set(source.map(x=>x.symbol||x.n));
+ const days=new Map(),rows=[],prices=new Map();for(const x of source){if(excluded.has(x.symbol||x.n))continue;if(!days.has(x.d))days.set(x.d,[]);days.get(x.d).push(x)} for(const [id,quote] of Object.entries(S.marketQuotes||{})){if(excluded.has(id)||symbols&&(!symbols.has(id)||quote.date<source[0].d||quote.date>new Date().toLocaleDateString("sv-SE")))continue;if(!days.has(quote.date))days.set(quote.date,[])}
  let previous=0,contributed=0;return [...days.keys()].sort().map(d=>{
  const events=days.get(d);
  // Paired migrations are internal, not deposits and withdrawals.
@@ -262,11 +492,18 @@ function analysisPanel(out,p,all,twr,excluded){
 }
 function showEvolution(){
  const dlg=q('n2evolution'),scope=dlg.querySelector('#seriesScope')?.value||'invest',compoundEnabled=dlg.querySelector('#compoundInterest')?.checked??true,
- excluded=scope==='invest'?cryptoIds():new Set(),all=historySeries('invest',excluded),year=dlg.querySelector('select')?.value||'',mode=dlg.querySelector('#historyMode')?.value||'Línia';
- dlg.innerHTML='<article class="n2panel"><h2>Rendiment de la cartera</h2><div class="n2toolbar"><label>Període <select><option value="">Màxim</option><option value="1D">Dia</option><option value="1W">Setmana</option><option value="1M">Mes</option><option value="3M">3 mesos</option><option value="6M">6 mesos</option><option value="YTD">YTD</option><option value="1Y">1 any</option><option value="5Y">5 anys</option>'+[...new Set(all.map(p=>p.d.slice(0,4)))].reverse().map(y=>'<option>'+y+'</option>').join('')+'</select></label><label>Àmbit <select id="seriesScope"><option value="invest">Inversions</option><option value="withCrypto">Inversions + criptos</option></select></label><label>Vista <select id="historyMode"><option>Línia</option><option>Barres</option><option>Mapa mensual</option></select></label><label><input id="compoundInterest" type="checkbox" checked> Interès compost</label></div><section></section></article>';
- dlg.querySelector('select').value=year;dlg.querySelector('#historyMode').value=mode;dlg.querySelector('#seriesScope').value=scope;dlg.querySelector('#compoundInterest').checked=compoundEnabled;
+ excluded=scope==='invest'?cryptoIds():new Set(),only=dlg.querySelector("#currentOnly")?.checked||false,full=historySeries('invest',excluded),year=dlg.querySelector('select')?.value||'',mode=dlg.querySelector('#historyMode')?.value||'Línia';
+ dlg.innerHTML='<article class="n2panel"><h2>Rendiment de la cartera</h2><div class="n2toolbar"><label>Període <select><option value="">Màxim</option><option value="1D">Dia</option><option value="1W">Setmana</option><option value="1M">Mes</option><option value="3M">3 mesos</option><option value="6M">6 mesos</option><option value="YTD">YTD</option><option value="1Y">1 any</option><option value="5Y">5 anys</option>'+[...new Set(full.map(p=>p.d.slice(0,4)))].reverse().map(y=>'<option>'+y+'</option>').join('')+'</select></label><label>Àmbit <select id="seriesScope"><option value="invest">Inversions</option><option value="withCrypto">Inversions + criptos</option></select></label><label>Vista <select id="historyMode"><option>Línia</option><option>Barres</option><option>Mapa mensual</option></select></label><label><input id="compoundInterest" type="checkbox" checked> Interès compost</label><label><input id="currentOnly" type="checkbox"> Només posicions actuals</label></div><section></section></article>';
+ dlg.querySelector('select').value=year;dlg.querySelector('#historyMode').value=mode;dlg.querySelector('#seriesScope').value=scope;dlg.querySelector('#compoundInterest').checked=compoundEnabled;const current=dlg.querySelector("#currentOnly");current.checked=only;
  const draw=()=>{if(dlg.querySelector('#seriesScope').value!==scope){showEvolution();return}
  const period=dlg.querySelector('select').value,out=dlg.querySelector('section'),today=new Date(),date=new Date(today);
+ let all=full;
+ if(current.checked){
+  const rows=openPositionHistory(excluded);
+  if(!rows){out.textContent='Revisa les unitats i les vendes sense compra prèvia.';return}
+  if(!rows.length){out.textContent='No hi ha posicions obertes en aquest àmbit.';return}
+  all=historySeries('invest',excluded,rows)
+ }
  const calendar=/^\d{4}$/.test(period);if(period==='YTD')date.setMonth(0,1);else if(period.endsWith('M')){const day=date.getDate();date.setDate(1);date.setMonth(date.getMonth()-parseInt(period));const max=new Date(date.getFullYear(),date.getMonth()+1,0).getDate();date.setDate(Math.min(day,max))}
  else if(period.endsWith('Y'))date.setFullYear(date.getFullYear()-parseInt(period));else if(period)date.setDate(date.getDate()-(period==='1W'?7:1));
  const year=calendar?period:period?date.toLocaleDateString('sv-SE'):'',end=calendar?period+'-12-31':today.toLocaleDateString('sv-SE');
@@ -275,7 +512,7 @@ function showEvolution(){
  const monthly=new Map();for(const point of p){const key=point.d.slice(0,7),month=monthly.get(key)||{factor:1};month.end=point;month.interest=point.interest;month.contributed=point.contributed;month.factor*=point.ratio;month.unknown||=point.unknown;monthly.set(key,month)}
 
  const line=dlg.querySelector('#historyMode').value==='Línia',compound=dlg.querySelector('#compoundInterest').checked;
- out.innerHTML='<h3>'+(line?'Valor estimat de l’àmbit (€)':'Rendiment mensual estimat (%)')+'</h3>'+(!p.at(-1).incomplete?'<div class="series-end">'+DN(p.at(-1).d)+' · Valor: <b>'+M(p.at(-1).invest)+'</b> · Invertit: <b>'+M(p.at(-1).contributed)+'</b></div>':'')+(line?chart(p.map(x=>({...x,total:x.invest})),compound):monthlyPlot(monthly,dlg.querySelector('#historyMode').value,compound))+'<p class="n2muted">Estimació amb preus d’operació del CSV. Sense cotitzacions de tancament, els rendiments mensuals poden diferir fins i tot de signe.</p><div class="n2cards"><div class="n2card">Retorn de l’àmbit seleccionat<br>'+signed(net,M)+'</div><div class="n2card">Per temps · TTWROR acumulat<br>'+signed(twr)+'</div><div class="n2card">Per diners · TIR anualitzada<br>'+signed(tir)+'</div></div>'+(missing?'<p>Sense valoració suficient: '+p.filter(x=>x.unknown).map(x=>DN(x.d)).join(', ')+'.</p>':'');analysisPanel(out,p,all,twr,excluded)};
+ out.innerHTML=(current.checked?"<p>Només posicions obertes avui. Compres i dividends ajustats a les unitats conservades.</p>":"")+'<h3>'+(line?'Valor estimat de l’àmbit (€)':'Rendiment mensual estimat (%)')+'</h3>'+(!p.at(-1).incomplete?'<div class="series-end">'+DN(p.at(-1).d)+' · Valor: <b>'+M(p.at(-1).invest)+'</b> · Invertit: <b>'+M(p.at(-1).contributed)+'</b></div>':'')+(line?chart(p.map(x=>({...x,total:x.invest})),compound):monthlyPlot(monthly,dlg.querySelector('#historyMode').value,compound))+'<p class="n2muted">Estimació amb preus d’operació del CSV. Sense cotitzacions de tancament, els rendiments mensuals poden diferir fins i tot de signe.</p><div class="n2cards"><div class="n2card">Retorn de l’àmbit seleccionat<br>'+signed(net,M)+'</div><div class="n2card">Per temps · TTWROR acumulat<br>'+signed(twr)+'</div><div class="n2card">Per diners · TIR anualitzada<br>'+signed(tir)+'</div></div>'+(missing?'<p>Sense valoració suficient: '+p.filter(x=>x.unknown).map(x=>DN(x.d)).join(', ')+'.</p>':'');analysisPanel(out,p,all,twr,excluded)};
  dlg.onchange=draw;draw()
 }
 function sortTable(header){
@@ -603,34 +840,58 @@ q('n2saveimp').onclick=()=>{if(q('n2saveimp').textContent==='Tancar'){q('n2impmo
  const yesterday=new Date();const limit=yesterday.toLocaleDateString('sv-SE');const {added,counts,updated}=prepareImport(ir,wallet,selected,until<limit?until:limit,S.tx);
  if(added.length||updated){S.tx.push(...added);save();render()}q('n2status').textContent=added.length+' registres nous; '+updated+' actualitzats. Càrrega local; prem Pujar al Sheet per desar a Drive. '+Object.entries(counts).filter(([,n])=>n).map(([label,n])=>label+': '+n).join(' · ');q('n2saveimp').textContent='Tancar'};
 window.addEventListener('online',render);window.addEventListener('offline',render);if(!localStorage.getItem('nord-vault-v1')&&!localStorage.getItem(K))save();render()})()
-</script><script>document.querySelector('.app')?.remove();document.querySelector('.mobile-nav')?.remove();document.getElementById('importDialog')?.remove()</script></html>
-<script>/* enhancement hook */</script>
-<script>
+;
+;
+document.querySelector('.app')?.remove();document.querySelector('.mobile-nav')?.remove();document.getElementById('importDialog')?.remove();
+;
+
+;
+/* enhancement hook */;
+
+;
+
 (()=>{const K='nord-v2',R=()=>JSON.parse(localStorage.getItem(K)||'{}'),W=x=>localStorage.setItem(K,JSON.stringify(x)),M=x=>new Intl.NumberFormat('ca-ES',{style:'currency',currency:'EUR'}).format(x||0),E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function closeAll(){document.querySelectorAll('.n2modal').forEach(x=>x.classList.remove('open'))}
 
 function goalEdit(){const s=R(),m=document.createElement('div');m.className='n2modal open';m.innerHTML='<div class="n2box"><div class="n2modalhead"><div><h2>Objectiu de cashflow</h2><div class="n2muted">El canvi s’aplica a partir del mes seleccionat.</div></div><button class="n2close">×</button></div><form class="n2form"><div class="n2field"><label>Objectiu mensual (€)</label><input id="goalValue" type="number" min="0" step="0.01" value="'+nordGoalAt(s,nordMonth())+'" required></div><div class="n2field full"><label>Mes d’inici</label><input id="goalMonth" type="month" value="'+nordMonth()+'" required></div><div class="n2actions n2field full"><button type="button" class="n2btn n2close">Cancel·lar</button><button class="n2btn n2primary">Guardar objectiu</button> <button class="n2btn" value="sync">Guardar i pujar al Sheet</button></div></form></div>';document.body.appendChild(m);m.querySelectorAll('.n2close').forEach(x=>x.onclick=()=>m.remove());m.querySelector('#goalMonth').onchange=e=>m.querySelector('#goalValue').value=nordGoalAt(s,e.target.value);m.querySelector('form').onsubmit=e=>{e.preventDefault();const x=R(),key=m.querySelector('#goalMonth').value;x.goalBaseline??={goal:x.goal||0};x.goalHistory??={};x.goalHistory[key]={goal:Number(m.querySelector('#goalValue').value)};x.goal=nordGoalAt(x,nordMonth());W(x);m.remove();window.refreshNord();if(e.submitter?.value==="sync")document.querySelector("[data-sync]").click()}}
 function normalize(){const f=document.getElementById('n2form'),i=document.getElementById('n2n');if(!f||!i||document.getElementById('normalName'))return;const s=R(),names=[...(s.tx||[]).map(x=>x.n).filter(Boolean),'Nòmina','Despeses','Habitatge','Dividend','Transferència'];const sel=document.createElement('select');sel.id='normalName';sel.innerHTML='<option value="">Categoria normalitzada…</option>'+[...new Set(names)].map(x=>'<option>'+E(x)+'</option>').join('');i.closest('.n2field').appendChild(sel);sel.onchange=()=>{if(sel.value)i.value=sel.value};const dl=document.createElement('datalist');dl.id='n2historyNames';dl.innerHTML=[...new Set(names)].map(x=>'<option value="'+E(x)+'">').join('');document.body.appendChild(dl);i.setAttribute('list','n2historyNames')}
 function enhance(){const g=document.getElementById('n2goal');if(g)g.onclick=goalEdit;normalize();}new MutationObserver(()=>setTimeout(enhance,0)).observe(document.getElementById('n2settings'),{childList:true});setTimeout(enhance,80)})()
-</script>
+;
 
-<script>(()=>{const k='nord-v2',x=JSON.parse(localStorage.getItem(k)||'null');if(!x||!x.tx){localStorage.setItem(k,JSON.stringify({user:'Alex',directory:'',goal:400,rate:6,wallets:[{id:'p',name:'Cartera principal',kind:'Broker'},{id:'c',name:'Compte remunerat',kind:'Banc'}],tx:[{d:'2026-01-03',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-01-12',t:'buy',a:800,w:'p',n:'VWCE',c:'ETF'},{d:'2026-02-05',t:'expense',a:1200,w:'c',n:'Despeses',c:'Efectiu'},{d:'2026-03-10',t:'buy',a:300,w:'p',n:'AAPL',c:'Acció'},{d:'2026-04-04',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-05-06',t:'expense',a:1500,w:'c',n:'Despeses',c:'Efectiu'}]}));location.reload()}})()</script>
-<script>(()=>{function lookup(){const i=document.getElementById('n2n');if(!i||document.getElementById('n2lookup'))return;const b=document.createElement('button');b.type='button';b.id='n2lookup';b.className='n2btn';b.textContent='Consultar ticker / ISIN online';b.style.marginTop='7px';const s=document.createElement('small');s.className='n2muted';i.closest('.n2field').append(b,s);b.onclick=async()=>{const q=i.value.trim();if(!q)return;if(!navigator.onLine){s.textContent='Offline: només es poden usar actius de l’historial.';return}s.textContent='Consultant…';try{const r=await fetch('https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q));const j=await r.json(),h=j.quotes?.[0];s.textContent=h?'Trobat: '+(h.shortname||h.symbol||q):'No trobat; revisa el ticker o ISIN.'}catch(e){s.textContent='No s’ha pogut consultar ara.'}}}new MutationObserver(lookup).observe(document.body,{subtree:true,childList:true});setTimeout(lookup,120)})()</script>
-<script>
+
+;
+(()=>{const k='nord-v2',x=JSON.parse(localStorage.getItem(k)||'null');if(!x||!x.tx){localStorage.setItem(k,JSON.stringify({user:'Alex',directory:'',goal:400,rate:6,wallets:[{id:'p',name:'Cartera principal',kind:'Broker'},{id:'c',name:'Compte remunerat',kind:'Banc'}],tx:[{d:'2026-01-03',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-01-12',t:'buy',a:800,w:'p',n:'VWCE',c:'ETF'},{d:'2026-02-05',t:'expense',a:1200,w:'c',n:'Despeses',c:'Efectiu'},{d:'2026-03-10',t:'buy',a:300,w:'p',n:'AAPL',c:'Acció'},{d:'2026-04-04',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-05-06',t:'expense',a:1500,w:'c',n:'Despeses',c:'Efectiu'}]}));restartNord()}})();
+
+;
+(()=>{function lookup(){const i=document.getElementById('n2n');if(!i||document.getElementById('n2lookup'))return;const b=document.createElement('button');b.type='button';b.id='n2lookup';b.className='n2btn';b.textContent='Consultar ticker / ISIN online';b.style.marginTop='7px';const s=document.createElement('small');s.className='n2muted';i.closest('.n2field').append(b,s);b.onclick=async()=>{const q=i.value.trim();if(!q)return;if(!navigator.onLine){s.textContent='Offline: només es poden usar actius de l’historial.';return}s.textContent='Consultant…';try{const r=await fetch('https://query1.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q));const j=await r.json(),h=j.quotes?.[0];s.textContent=h?'Trobat: '+(h.shortname||h.symbol||q):'No trobat; revisa el ticker o ISIN.'}catch(e){s.textContent='No s’ha pogut consultar ara.'}}}new MutationObserver(lookup).observe(document.body,{subtree:true,childList:true});setTimeout(lookup,120)})();
+
+;
+
 (()=>{const K='nord-v2',R=()=>JSON.parse(localStorage.getItem(K)||'{}'),W=x=>localStorage.setItem(K,JSON.stringify(x)),sample=()=>({user:'Alex',directory:'',goal:400,rate:6,wallets:[{id:'p',name:'Cartera principal',kind:'Broker'},{id:'c',name:'Compte remunerat',kind:'Banc'}],tx:[{d:'2026-01-03',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-01-12',t:'buy',a:800,w:'p',n:'VWCE',c:'ETF'},{d:'2026-02-05',t:'expense',a:1200,w:'c',n:'Despeses',c:'Efectiu'},{d:'2026-03-10',t:'buy',a:300,w:'p',n:'AAPL',c:'Acció'},{d:'2026-04-04',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-05-06',t:'expense',a:1500,w:'c',n:'Despeses',c:'Efectiu'}]});
 function addSettingsTools(){const page=document.getElementById('n2settings');if(!page||document.getElementById('n2resetPanel'))return;const note=page.querySelector('.n2panel:last-child');if(note)note.innerHTML='<h2>Connexió i seguretat</h2><p class="n2muted">Google Drive encara no està connectat en aquesta versió. Actualment les dades són locals i la importació és manual.</p><p class="n2muted"><b>Directori d’informació:</b> quan connectem Drive, aquí hi haurà la carpeta de Drive o l’identificador de la carpeta, no la contrasenya ni necessàriament la URL d’un fitxer concret.</p><p class="n2muted"><b>Compte:</b> la contrasenya serà d’autenticació del compte mitjançant OAuth/backend. No es llegirà ni es guardarà al Drive.</p><button class="n2btn" id="n2drive">Connectar Google Drive <small>(servei pendent)</small></button>';
-const p=document.createElement('div');p.id='n2resetPanel';p.className='n2panel';p.innerHTML='<div class="n2head"><div><h2>Reiniciar cartera</h2><div class="n2muted">Tria què vols esborrar. Aquesta acció no es pot desfer.</div></div></div><label style="display:block;margin:12px 0"><input id="n2samples" type="checkbox"> Mostrar registres inicials de mostra</label><div class="n2toolbar"><label><input id="n2delTx" type="checkbox" checked> Transaccions</label><label><input id="n2delWallets" type="checkbox"> Carteres</label><label><input id="n2delSettings" type="checkbox"> Configuració i objectius</label></div><button class="n2btn" id="n2reset">Reiniciar el que he seleccionat</button> <button class="n2btn n2danger" id="n2resetAll">Reiniciar-ho tot</button>';page.appendChild(p);const s=R();document.getElementById('n2samples').checked=!!s.showSamples;document.getElementById('n2drive').onclick=()=>alert('La connexió Google Drive/OAuth encara no està implementada. El camp de directori no fa cap connexió en aquesta versió.');const reset=(all)=>{if(!confirm('Segur que vols reiniciar les dades seleccionades?'))return;const x=R(),use=document.getElementById('n2samples').checked,base=use?sample():{user:'Alex',directory:'',goal:400,rate:6,wallets:[],tx:[]};x.showSamples=use;if(all||document.getElementById('n2delTx').checked)x.tx=base.tx;if(all||document.getElementById('n2delWallets').checked)x.wallets=base.wallets;if(all||document.getElementById('n2delSettings').checked){x.user=base.user;x.directory=base.directory;x.goal=base.goal;x.rate=base.rate;x.goalHistory={}}W(x);alert('Cartera reiniciada.');location.reload()};document.getElementById('n2reset').onclick=()=>reset(false);document.getElementById('n2resetAll').onclick=()=>reset(true)}
+const p=document.createElement('div');p.id='n2resetPanel';p.className='n2panel';p.innerHTML='<div class="n2head"><div><h2>Reiniciar cartera</h2><div class="n2muted">Tria què vols esborrar. Aquesta acció no es pot desfer.</div></div></div><label style="display:block;margin:12px 0"><input id="n2samples" type="checkbox"> Mostrar registres inicials de mostra</label><div class="n2toolbar"><label><input id="n2delTx" type="checkbox" checked> Transaccions</label><label><input id="n2delWallets" type="checkbox"> Carteres</label><label><input id="n2delSettings" type="checkbox"> Configuració i objectius</label></div><button class="n2btn" id="n2reset">Reiniciar el que he seleccionat</button> <button class="n2btn n2danger" id="n2resetAll">Reiniciar-ho tot</button>';page.appendChild(p);const s=R();document.getElementById('n2samples').checked=!!s.showSamples;document.getElementById('n2drive').onclick=()=>alert('La connexió Google Drive/OAuth encara no està implementada. El camp de directori no fa cap connexió en aquesta versió.');const reset=(all)=>{if(!confirm('Segur que vols reiniciar les dades seleccionades?'))return;const x=R(),use=document.getElementById('n2samples').checked,base=use?sample():{user:'Alex',directory:'',goal:400,rate:6,wallets:[],tx:[]};x.showSamples=use;if(all||document.getElementById('n2delTx').checked)x.tx=base.tx;if(all||document.getElementById('n2delWallets').checked)x.wallets=base.wallets;if(all||document.getElementById('n2delSettings').checked){x.user=base.user;x.directory=base.directory;x.goal=base.goal;x.rate=base.rate;x.goalHistory={}}W(x);alert('Cartera reiniciada.');restartNord()};document.getElementById('n2reset').onclick=()=>reset(false);document.getElementById('n2resetAll').onclick=()=>reset(true)}
 new MutationObserver(()=>setTimeout(addSettingsTools,0)).observe(document.body,{subtree:true,childList:true});setTimeout(addSettingsTools,100)})()
-</script>
-<script>
+;
+
+;
+
 (()=>{let accessToken='',tokenClient;const key='nord-v2',data=()=>JSON.parse(localStorage.getItem(key)||'{}'),save=x=>localStorage.setItem(key,JSON.stringify(x));
-const badges={};let expiry;
+const badges={};let expiry;let validUntil=0;function runDrive(action){return accessToken&&Date.now()<validUntil?transfer(action):connect(action)}
 function badge(id,kind,label){badges[id]=[kind,label];const el=document.getElementById(id);if(el){el.className='n2statusitem '+kind;if(el.textContent!==label)el.textContent=label}}
 window.refreshDriveBadges=()=>{for(const [id,args] of Object.entries(badges))badge(id,...args)};
-function disconnected(label){accessToken='';clearTimeout(expiry);badge('driveOAuthStatus','bad',label);if(document.getElementById('driveSync'))driveSync.disabled=true}
+function disconnected(label){forgetDrive();validUntil=0;accessToken='';clearTimeout(expiry);badge('driveOAuthStatus','bad',label);if(document.getElementById('driveSync'))driveSync.disabled=false}
+if(driveSession){
+ accessToken=driveSession.token;validUntil=driveSession.until;
+ badge('driveOAuthStatus','ok','Google: connectat');
+ expiry=setTimeout(()=>disconnected('Google: sessió caducada.'),validUntil-Date.now())
+}
 window.checkDriveSettings=()=>{if(accessToken)transfer('probe')};
-function addDrive(){let page=document.getElementById('n2settings');if(!page||document.getElementById('n2drivePanel'))return;let p=[...page.querySelectorAll('.n2panel')].find(x=>x.textContent.includes('Connexió i seguretat'));if(!p)return;p.id='n2drivePanel';p.innerHTML='<h2>Google Drive i Sheets</h2><p class="n2muted">Indica la URL completa de la carpeta. Nord hi cerca la configuració i el Sheet. Pujar al Sheet crea o actualitza la còpia xifrada al Sheet. Per recuperar-la en un altre dispositiu necessites accés Google i la contrasenya del Sheet, independent de la del navegador.</p><div class="n2form"><div class="n2field"><label>OAuth Client ID</label><input id="driveClientId" placeholder="...apps.googleusercontent.com"></div><div class="n2field"><label>Google Sheet existent (detectat per Nord)</label><input id="driveSheet" readonly aria-readonly="true" placeholder="Es detecta en connectar"></div></div><p><button class="n2btn n2primary" id="driveConnect">Connectar amb Google</button> <button class="n2btn" id="driveSync" disabled>Pujar al Sheet</button></p><p id="driveStatus" class="n2note">No connectat.</p>';let s=data();driveClientId.value=s.googleClientId||'';driveSheet.value=s.googleSheetId||'';driveConnect.onclick=connect;driveSync.onclick=()=>transfer(false);const load=document.createElement("button");load.className="n2btn";load.textContent="Recuperar del Sheet";driveSync.after(load);load.onclick=()=>accessToken?transfer(true):connect();driveSync.disabled=!accessToken;if(accessToken)driveStatus.textContent="Google connectat."}
-document.addEventListener('click',e=>{if(!e.target.closest('[data-sync]'))return;e.target.closest('.n2modal')?.classList.remove('open');document.querySelector('.n2nav [data-n2=settings]').click();if(!accessToken){driveStatus.textContent='Connecta Google i després prem Pujar al Sheet.';driveConnect.focus()}else transfer(false)});
+
+
+
+
+function addDrive(){let page=document.getElementById('n2settings');if(!page||document.getElementById('n2drivePanel'))return;let p=[...page.querySelectorAll('.n2panel')].find(x=>x.textContent.includes('Connexió i seguretat'));if(!p)return;p.id='n2drivePanel';p.innerHTML='<h2>Google Drive i Sheets</h2><p class="n2muted">Indica la URL completa de la carpeta. Nord hi cerca la configuració i el Sheet. Pujar al Sheet crea o actualitza la còpia xifrada al Sheet. Per recuperar-la en un altre dispositiu necessites accés Google i la contrasenya del Sheet, independent de la del navegador.</p><div class="n2form"><div class="n2field"><label>OAuth Client ID</label><input id="driveClientId" placeholder="...apps.googleusercontent.com"></div><div class="n2field"><label>Google Sheet existent (detectat per Nord)</label><input id="driveSheet" readonly aria-readonly="true" placeholder="Es detecta en connectar"></div></div><p><button class="n2btn n2primary" id="driveConnect">Connectar amb Google</button> <button class="n2btn" id="driveSync" disabled>Pujar al Sheet</button></p><p id="driveStatus" class="n2note">No connectat.</p>';let s=data();driveClientId.value=s.googleClientId||'';driveSheet.value=s.googleSheetId||'';driveConnect.onclick=()=>connect("probe");driveSync.onclick=()=>runDrive(false);const load=document.createElement("button");load.className="n2btn";load.textContent="Recuperar del Sheet";driveSync.after(load);load.onclick=()=>runDrive(true);driveSync.disabled=false;if(accessToken)driveStatus.textContent="Google connectat."}
+document.addEventListener('click',e=>{if(!e.target.closest('[data-sync]'))return;e.target.closest('.n2modal')?.classList.remove('open');document.querySelector('.n2nav [data-n2=settings]').click();runDrive(false)});
 function deltaSummary(before,after){
  const totals=new Map();
  function count(state,sign){const wallets=new Map((state?.wallets||[]).map(w=>[w.id,w.name]));
@@ -641,14 +902,14 @@ function deltaSummary(before,after){
 }
 function gis(){return new Promise((ok,no)=>{if(window.google?.accounts?.oauth2)return ok();let x=document.createElement('script');x.src='https://accounts.google.com/gsi/client';x.onload=ok;x.onerror=no;document.head.appendChild(x)})}
 function id(v){let m=String(v||'').match(/\/d\/([\w-]+)/);return m?m[1]:String(v||'').trim()}
-async function connect(){let st=document.getElementById('driveStatus'),cid=document.getElementById('driveClientId').value.trim();if(!cid){st.textContent='Introdueix el Client ID de Google Cloud.';return}if(location.protocol==='file:'){st.textContent='Per connectar Drive, obre Nord a GitHub Pages, no el fitxer local.';return}try{await gis();let s=data();s.driveDirectoryUrl=driveDirectoryUrl.value.trim();s.driveTransactionsName=driveTransactionsName.value.trim()||'Cartera';s.googleClientId=cid;save(s);tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive.file',callback:async r=>{if(r.error){disconnected('Google: autorització fallida');st.textContent='Autorització cancel·lada: '+r.error;return}accessToken=r.access_token;driveSync.disabled=false;st.textContent='Google connectat.';badge('driveOAuthStatus','ok','Google: connectat');clearTimeout(expiry);expiry=setTimeout(()=>disconnected('Google: sessió caducada. Torna a connectar.'),Number(r.expires_in||3600)*1000);st.textContent='Tria Pujar al Sheet per desar o Recuperar per obrir la còpia.';await transfer(true)}});tokenClient.requestAccessToken({prompt:'consent'})}catch(e){disconnected('Google: connexió fallida');st.textContent='No s’ha pogut carregar Google Identity Services.'}}
+async function connect(action){let st=document.getElementById('driveStatus'),cid=document.getElementById('driveClientId').value.trim();if(!cid){st.textContent='Introdueix el Client ID de Google Cloud.';return}if(location.protocol==='file:'){st.textContent='Per connectar Drive, obre Nord a GitHub Pages, no el fitxer local.';return}try{await gis();let s=data();s.driveDirectoryUrl=driveDirectoryUrl.value.trim();s.driveTransactionsName=driveTransactionsName.value.trim()||'Cartera';s.googleClientId=cid;save(s);tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,scope:'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/drive.file',error_callback:()=>{st.textContent="Connexió cancel·lada. Torna-ho a provar."},callback:async r=>{if(r.error){disconnected('Google: autorització fallida');st.textContent='Autorització cancel·lada: '+r.error;return}accessToken=r.access_token;validUntil=Date.now()+Number(r.expires_in||3600)*1000;await rememberDrive(accessToken,validUntil);driveSync.disabled=false;st.textContent='Google connectat.';badge('driveOAuthStatus','ok','Google: connectat');clearTimeout(expiry);expiry=setTimeout(()=>disconnected('Google: sessió caducada. Torna a connectar.'),Number(r.expires_in||3600)*1000);st.textContent='Tria Pujar al Sheet per desar o Recuperar per obrir la còpia.';await transfer(action)}});tokenClient.requestAccessToken({prompt:''})}catch(e){disconnected('Google: connexió fallida');st.textContent='No s’ha pogut carregar Google Identity Services.'}}
 let transferring=false;
 window.nordQuoteConnected=()=>!!accessToken;
 window.nordGoogleQuotes=async (mapped,folderUrl,issues,onProgress)=>{
  if(!accessToken)throw Error('Connecta Google des de Configuració i torna a actualitzar les cotitzacions.');
  const folder=folderUrl.match(/\/folders\/([\w-]+)/)?.[1];if(!folder)throw Error('Indica la URL de la carpeta de Drive.');
  const headers={Authorization:'Bearer '+accessToken,'Content-Type':'application/json'};
- async function request(url,method='GET',body){const r=await fetch(url,{method,headers,body:body&&JSON.stringify(body),signal:AbortSignal.timeout(20000)}),j=await r.json();if(!r.ok)throw Error(j.error?.message||'Error de Google');return j}
+ async function request(url,method='GET',body){const r=await fetch(url,{method,headers,body:body&&JSON.stringify(body),signal:AbortSignal.timeout(20000)}),j=await r.json();if(r.status===401)disconnected('Google: torna a connectar');if(!r.ok)throw Error(j.error?.message||'Error de Google');return j}
  const drive='https://www.googleapis.com/drive/v3/files',name='Nord - Cotitzacions';
  const params=new URLSearchParams({q:"'"+folder+"' in parents and trashed=false and name='"+name+"' and mimeType='application/vnd.google-apps.spreadsheet'",fields:'files(id,appProperties)'});
  let files=(await request(drive+'?'+params)).files||[];
@@ -703,7 +964,7 @@ async function transfer(restore){
  if(!folder)throw Error('Enganxa la URL completa de la carpeta de Drive.');
  const prefix=driveTransactionsName.value.trim()||'Cartera';
  const headers={Authorization:'Bearer '+accessToken,'Content-Type':'application/json'};
- async function google(url,options={}){const response=await fetch(url,{...options,headers});const body=await response.json();if(!response.ok)throw Error(body.error?.message||('Google HTTP '+response.status));return body}
+ async function google(url,options={}){const response=await fetch(url,{...options,headers});const body=await response.json();if(response.status===401)disconnected('Google: torna a connectar');if(!response.ok)throw Error(body.error?.message||('Google HTTP '+response.status));return body}
  const drive='https://www.googleapis.com/drive/v3/files',sheets='https://sheets.googleapis.com/v4/spreadsheets/';
  const params=new URLSearchParams({q:"'"+folder+"' in parents and trashed=false and mimeType='application/vnd.google-apps.spreadsheet'",fields:'nextPageToken,files(id,name)',pageSize:'1000'});
  const files=[];while(true){const page=await google(drive+'?'+params);files.push(...(page.files||[]));if(!page.nextPageToken)break;params.set('pageToken',page.nextPageToken)}
@@ -718,7 +979,7 @@ async function transfer(restore){
  driveSheet.value=sheet;
  async function savePreferences(){
  if(!config)config=await create('configuració');
- await google(configUrl(config)+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({values:[['NORD_CONFIG_V1',JSON.stringify({sheetId:sheet,user:state.user,prefix})]]})})
+ await google(configUrl(config)+'?valueInputOption=RAW',{method:'PUT',body:JSON.stringify({values:[['NORD_CONFIG_V1',JSON.stringify({sheetId:sheet,prefix})]]})})
  }
  const endpoint='https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(sheet)+'/values/';
  async function request(range,options={}){const response=await fetch(endpoint+range,{...options,headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'}});const body=await response.json();if(response.status===401)disconnected('Google: torna a connectar');if(!response.ok)throw Error(body.error?.message||('Google HTTP '+response.status));return body}
@@ -731,11 +992,11 @@ async function transfer(restore){
  if(!rows.length&&await nordVault.password('Repeteix la nova contrasenya del Sheet')!==password)throw Error('Les contrasenyes del Sheet no coincideixen.');
  async function unpack(v){return JSON.parse(await nordVault.decrypt(v,password))}
  let remote;
- if(rows.length){if(rows[0]?.[0]!=='NORD_VAULT'||rows[1]?.[0]!=='Nord')throw Error('El Sheet no és una cartera Nord xifrada. No s’ha modificat.');remote=await unpack({salt:rows[1][1],iv:rows[1][2],cipher:rows[0][1]==='v2'?rows.slice(1,1+Number(rows[0][2])).map(row=>row[3]).join(''):rows[1][3]});if(remote.nordUser&&remote.nordUser!==username)throw Error('Usuari incorrecte.')}
+ if(rows.length){if(rows[0]?.[0]!=='NORD_VAULT'||rows[1]?.[0]!=='Nord')throw Error('El Sheet no és una cartera Nord xifrada. No s’ha modificat.');remote=await unpack({salt:rows[1][1],iv:rows[1][2],cipher:rows[0][1]==='v2'?rows.slice(1,1+Number(rows[0][2])).map(row=>row[3]).join(''):rows[1][3]});validate(JSON.stringify(remote))}
  if(restore){if(!remote)throw Error('El Sheet és buit.');if(!confirm('Substituir les dades locals per la còpia del Sheet?'))return;
- const local=JSON.parse(localStorage.getItem('nord-vault-v1')||'null');delete remote.nordUser;remote.googleSheetId=sheet;remote.driveDirectoryUrl=driveDirectoryUrl.value.trim();remote.driveTransactionsName=preferences.prefix||prefix;if(typeof preferences.user==='string')remote.user=preferences.user;
- if(local){const localPass=await nordVault.password('Confirma la contrasenya local del navegador');if(!localPass)return;await nordVault.decrypt(local,localPass);remote.nordUser=local.user;const sealed=await nordVault.encrypt(JSON.stringify(remote),localPass);localStorage.setItem('nord-vault-v1',JSON.stringify({user:local.user,...sealed}))}
-localStorage.setItem('nord-v2',JSON.stringify(remote));window.refreshNord();badge('driveVaultStatus','ok','Còpia xifrada recuperada.');return}
+ delete remote.nordUser;remote.googleSheetId=sheet;remote.driveDirectoryUrl=driveDirectoryUrl.value.trim();remote.driveTransactionsName=preferences.prefix||prefix;
+
+localStorage.setItem('nord-v2',JSON.stringify(remote));await queue;if(failure)throw Error("Error en desar la còpia local.");window.refreshNord();badge('driveVaultStatus','ok','Còpia xifrada recuperada.');return}
 
  if(!confirm('Desar la còpia xifrada al Sheet? Variació respecte a Drive:\n\n'+deltaSummary(remote,state)))return;
  delete state.nordUser;state.googleSheetId=sheet;state.driveDirectoryUrl=driveDirectoryUrl.value.trim();state.driveTransactionsName=prefix;const v=await nordVault.encrypt(JSON.stringify(state),password);
@@ -744,37 +1005,21 @@ localStorage.setItem('nord-v2',JSON.stringify(remote));window.refreshNord();badg
  }catch(error){if(!sheet){driveSheet.value='';document.getElementById('actualSheet')?.remove();badge('driveTxStatus','bad','No s’ha pogut localitzar el Sheet.')}badge('driveVaultStatus','bad','No s’ha pogut completar la verificació o l’operació.');status.textContent=error.name==='OperationError'?'No s’ha pogut desxifrar amb aquesta contrasenya.':error.message}finally{transferring=false}
 }
 new MutationObserver(()=>setTimeout(addDrive,0)).observe(document.body,{subtree:true,childList:true});setTimeout(addDrive,150)})()
-</script>
-<script>
-(()=>{const K='nord-v2',V='nord-vault-v1',b64=x=>btoa(Array.from(new Uint8Array(x),n=>String.fromCharCode(n)).join('')),unb64=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),read=()=>JSON.parse(localStorage.getItem(K)||'{}'),write=x=>localStorage.setItem(K,JSON.stringify(x));let unlocked=sessionStorage.getItem('nord-unlocked')==='1';
-async function key(password,salt){const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
-async function encrypt(value,password,salt){salt=salt||crypto.getRandomValues(new Uint8Array(16));const iv=crypto.getRandomValues(new Uint8Array(12)),k=await key(password,salt),cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(value));return{salt:b64(salt),iv:b64(iv),cipher:b64(cipher)}}
-async function decrypt(v,password){const k=await key(password,unb64(v.salt));const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},k,unb64(v.cipher));return new TextDecoder().decode(plain)} window.nordVault={encrypt,decrypt,password:(label="Contrasenya local de Nord")=>new Promise(resolve=>{const d=document.createElement('dialog');d.innerHTML='<form method="dialog"><label>Contrasenya de Nord <input type="password" autocomplete="current-password"></label> <button value="ok">Continuar</button> <button>Cancel·lar</button></form>';d.querySelector("label").firstChild.textContent=label+" ";document.body.append(d);d.onclose=()=>{resolve(d.returnValue==='ok'?d.querySelector('input').value:null);d.remove()};d.showModal()})};
-function lock(){if(!localStorage.getItem(V)||unlocked)return;const x=document.createElement('div');x.id='nordLock';x.style='position:fixed;inset:0;background:#0b1220f5;z-index:9999;display:grid;place-items:center;padding:20px;font:14px system-ui;color:#172033';x.innerHTML='<div style="background:white;border-radius:18px;padding:24px;width:min(390px,100%)"><h2>Desbloquejar Nord</h2><p>Introdueix la contrasenya pròpia de l’aplicació per desxifrar la cartera.</p><input id="nordUnlockUser" placeholder="Usuari" style="width:100%;padding:10px;margin:5px 0;border:1px solid #e6ebf2;border-radius:8px"><input id="nordUnlockPass" type="password" placeholder="Contrasenya" style="width:100%;padding:10px;margin:5px 0;border:1px solid #e6ebf2;border-radius:8px"><button id="nordUnlock" style="padding:10px 14px;border:0;border-radius:8px;background:#3268e9;color:white;margin-top:8px">Obrir cartera</button><p id="nordUnlockStatus" style="color:#e0525e"></p></div>';document.body.appendChild(x);document.getElementById('nordUnlock').onclick=async()=>{try{const v=JSON.parse(localStorage.getItem(V)),plain=await decrypt(v,document.getElementById('nordUnlockPass').value);const state=JSON.parse(plain);if((state.nordUser||v.user)!==nordUnlockUser.value.trim())throw Error();const latest=read();if(Array.isArray(latest.tx)&&Array.isArray(latest.wallets)){latest.nordUser=state.nordUser||v.user;const updated=await encrypt(JSON.stringify(latest),nordUnlockPass.value);localStorage.setItem(V,JSON.stringify({user:latest.nordUser,...updated}));write(latest)}else write(state);sessionStorage.setItem('nord-unlocked','1');location.reload()}catch(e){document.getElementById('nordUnlockStatus').textContent='Usuari o contrasenya incorrectes.'}}}
-setTimeout(()=>{},120)})()
-</script>
-<script>
+;
 
-</script>
-<script>
+;
 
-</script>
-<script>
-
-</script>
-<script>
-
-</script>
-<script>
 (()=>{const cid='329006886288-r957u9qtmjna50dlifn50fbcvjc2ktcf.apps.googleusercontent.com',k='nord-v2';let s=JSON.parse(localStorage.getItem(k)||'{}');if(s.googleClientId!==cid){s.googleClientId=cid;localStorage.setItem(k,JSON.stringify(s))}function hide(){const i=document.getElementById('driveClientId');if(i){i.value=cid;i.closest('.n2field').style.display='none'}}new MutationObserver(hide).observe(document.body,{subtree:true,childList:true});setTimeout(hide,200)})()
-</script>
-<script>
+;
+
+;
+
 (()=>{const K='nord-v2',R=()=>JSON.parse(localStorage.getItem(K)||'{}'),W=x=>localStorage.setItem(K,JSON.stringify(x));
 const style=document.createElement('style');style.textContent='.n2btn{border:2px solid #9aa8bd!important;background:#fff!important;color:#172033!important;box-shadow:0 1px 2px #17203318}.n2btn.n2primary{border-color:#2454c7!important;background:#3268e9!important;color:#fff!important}.n2btn.n2danger{border-color:#b52f3b!important;background:#fff0f1!important;color:#a52d38!important}.n2btn.n2saved{border-color:#0b8d69!important;background:#eafaf5!important;color:#087654!important}.n2dirty{background:#fff4b8!important;border-color:#d19a00!important}.n2statusgrid{display:grid;gap:7px;margin:12px 0}.n2statusitem{padding:9px 11px;border:1px solid #e6ebf2;border-radius:9px;background:#f8fafc}.n2statusitem.ok{background:#eafaf5;border-color:#9dd9c5;color:#087654}.n2statusitem.wait{background:#fff9e6;border-color:#e4c66b;color:#755600}.n2statusitem.bad{background:#fff0f1;border-color:#e7a4aa;color:#a52d38}';document.head.appendChild(style);
 function driveFields(){const p=document.getElementById('n2drivePanel');if(!p||document.getElementById('driveDirectoryUrl'))return;const s=R(),form=p.querySelector('.n2form');form.insertAdjacentHTML('beforeend','<div class="n2field"><label>Directori de Google Drive</label><input id="driveDirectoryUrl" placeholder="URL de la carpeta de Drive"></div><div class="n2field"><label>Nom/prefix del fitxer de transaccions</label><input id="driveTransactionsName" value="Cartera"></div>');driveDirectoryUrl.value=s.driveDirectoryUrl||s.directory||'';driveTransactionsName.value=s.driveTransactionsName||'Cartera';const old=p.querySelector('#driveStatus');if(old)old.insertAdjacentHTML('afterend','<div id="driveStatuses" class="n2statusgrid"><div id="driveOAuthStatus" class="n2statusitem wait">Google: pendent de connexió</div><div id="driveTxStatus" class="n2statusitem wait">Fitxer de transaccions: pendent de validar</div><div id="driveVaultStatus" class="n2statusitem wait">Còpia xifrada: pendent de comprovar.</div></div>');window.refreshDriveBadges?.();const open=p.querySelector('#driveLoad');if(open)open.style.display='none'}
 function hideDuplicateAndMoveDirectory(){driveFields()}
-function walletButtons(){const box=document.querySelector('#walletPanel'),s=R();if(!box)return;box.querySelectorAll('p').forEach((p,i)=>{const w=s.wallets?.[i];if(!w||p.querySelector('[data-wallet-action]'))return;p.querySelector('[data-edit-wallet]')?.remove();const e=document.createElement('button');e.className='n2btn';e.textContent='Editar';e.dataset.walletAction='edit';e.style.float='right';e.onclick=ev=>{ev.stopPropagation();const n=prompt('Nom de la cartera',w.name);if(n){w.name=n;W(s);location.reload()}};const d=document.createElement('button');d.className='n2btn n2danger';d.textContent='Esborrar';d.dataset.walletAction='delete';d.style.float='right';d.style.marginRight='6px';d.onclick=ev=>{ev.stopPropagation();if(confirm('Esborrar la cartera '+w.name+'? Les transaccions associades també s’eliminaran.')){s.wallets=s.wallets.filter(x=>x.id!==w.id);s.tx=(s.tx||[]).filter(x=>x.w!==w.id);W(s);location.reload()}};p.append(d,e)})}
-function resetOptions(){const p=document.getElementById('n2resetPanel');if(!p||document.getElementById('n2delGoals'))return;const x=p.querySelector('#n2delSettings')?.parentElement;if(x){x.lastChild.textContent=' Configuració personal';x.insertAdjacentHTML('beforebegin','<label><input id="n2delGoals" type="checkbox"> Objectius de cashflow</label>')}const reset=(all)=>{if(!confirm('Segur que vols reiniciar les dades seleccionades?'))return;const s=R(),sample={user:'Alex',directory:'',goal:400,rate:6,goalHistory:{},wallets:[{id:'p',name:'Cartera principal',kind:'Broker'},{id:'c',name:'Compte remunerat',kind:'Banc'}],tx:[{d:'2026-01-03',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-01-12',t:'buy',a:800,w:'p',n:'VWCE',c:'ETF'},{d:'2026-02-05',t:'expense',a:1200,w:'c',n:'Despeses',c:'Efectiu'}]},base=p.querySelector('#n2samples').checked?sample:{user:'Alex',directory:'',goal:0,rate:0,goalHistory:{},wallets:[],tx:[]};if(all||p.querySelector('#n2delTx')?.checked)s.tx=base.tx;if(all||p.querySelector('#n2delWallets')?.checked)s.wallets=base.wallets;if(all||p.querySelector('#n2delSettings')?.checked){s.user=base.user;s.directory=base.directory;for(const k of ["driveDirectoryUrl","driveTransactionsName","driveVaultPrefix","googleSheetId"])delete s[k]}if(all||p.querySelector('#n2delGoals')?.checked){s.goal=base.goal;s.rate=base.rate;s.goalHistory=base.goalHistory;delete s.goalBaseline}W(s);if(all||p.querySelector("#n2delSettings")?.checked)location.reload();else window.refreshNord()};p.querySelector('#n2reset')&&(p.querySelector('#n2reset').onclick=()=>reset(false));p.querySelector('#n2resetAll')&&(p.querySelector('#n2resetAll').onclick=()=>reset(true))}
+function walletButtons(){const box=document.querySelector('#walletPanel'),s=R();if(!box)return;box.querySelectorAll('p').forEach((p,i)=>{const w=s.wallets?.[i];if(!w||p.querySelector('[data-wallet-action]'))return;p.querySelector('[data-edit-wallet]')?.remove();const e=document.createElement('button');e.className='n2btn';e.textContent='Editar';e.dataset.walletAction='edit';e.style.float='right';e.onclick=ev=>{ev.stopPropagation();const n=prompt('Nom de la cartera',w.name);if(n){w.name=n;W(s);restartNord()}};const d=document.createElement('button');d.className='n2btn n2danger';d.textContent='Esborrar';d.dataset.walletAction='delete';d.style.float='right';d.style.marginRight='6px';d.onclick=ev=>{ev.stopPropagation();if(confirm('Esborrar la cartera '+w.name+'? Les transaccions associades també s’eliminaran.')){s.wallets=s.wallets.filter(x=>x.id!==w.id);s.tx=(s.tx||[]).filter(x=>x.w!==w.id);W(s);restartNord()}};p.append(d,e)})}
+function resetOptions(){const p=document.getElementById('n2resetPanel');if(!p||document.getElementById('n2delGoals'))return;const x=p.querySelector('#n2delSettings')?.parentElement;if(x){x.lastChild.textContent=' Configuració personal';x.insertAdjacentHTML('beforebegin','<label><input id="n2delGoals" type="checkbox"> Objectius de cashflow</label>')}const reset=(all)=>{if(!confirm('Segur que vols reiniciar les dades seleccionades?'))return;const s=R(),sample={user:'Alex',directory:'',goal:400,rate:6,goalHistory:{},wallets:[{id:'p',name:'Cartera principal',kind:'Broker'},{id:'c',name:'Compte remunerat',kind:'Banc'}],tx:[{d:'2026-01-03',t:'income',a:2500,w:'c',n:'Nòmina',c:'Efectiu'},{d:'2026-01-12',t:'buy',a:800,w:'p',n:'VWCE',c:'ETF'},{d:'2026-02-05',t:'expense',a:1200,w:'c',n:'Despeses',c:'Efectiu'}]},base=p.querySelector('#n2samples').checked?sample:{user:'Alex',directory:'',goal:0,rate:0,goalHistory:{},wallets:[],tx:[]};if(all||p.querySelector('#n2delTx')?.checked)s.tx=base.tx;if(all||p.querySelector('#n2delWallets')?.checked)s.wallets=base.wallets;if(all||p.querySelector('#n2delSettings')?.checked){s.user=base.user;s.directory=base.directory;for(const k of ["driveDirectoryUrl","driveTransactionsName","driveVaultPrefix","googleSheetId"])delete s[k]}if(all||p.querySelector('#n2delGoals')?.checked){s.goal=base.goal;s.rate=base.rate;s.goalHistory=base.goalHistory;delete s.goalBaseline}W(s);if(all||p.querySelector("#n2delSettings")?.checked)restartNord();else window.refreshNord()};p.querySelector('#n2reset')&&(p.querySelector('#n2reset').onclick=()=>reset(false));p.querySelector('#n2resetAll')&&(p.querySelector('#n2resetAll').onclick=()=>reset(true))}
 document.addEventListener('change',e=>{
  const field=e.target;
  if(!field.matches('#driveDirectoryUrl,#driveTransactionsName,#driveVaultPrefix'))return;
@@ -784,6 +1029,10 @@ document.addEventListener('change',e=>{
  window.dispatchEvent(new CustomEvent('nordPreferences',{detail:{[field.id]:value}}));
 });
 function enhance(){hideDuplicateAndMoveDirectory();walletButtons();resetOptions()}new MutationObserver(()=>setTimeout(enhance,0)).observe(document.body,{subtree:true,childList:true});setTimeout(enhance,250)})()
+;
+
+}
+})();
 </script>
 
 <style id="n2-distribution-fix-v4">
@@ -821,13 +1070,6 @@ quoteButton.onclick=()=>window.updatePortfolioQuotes();
 </style>
 
 
-<script id="n2-login-free-v6">
-(function(){
-  document.getElementById('nordLock')?.remove();
-  document.body.classList.add('private');
-})();
-</script>
-<script id="n2-observers-disabled-v7">/* observers that caused a layout loop are intentionally disabled */</script>
 
 <style id="n2-alignment-v11">#nord2 #n2cash .n2panel,#nord2 #n2tx .n2panel{position:relative}#nord2 #n2cash .n2head,#nord2 #n2tx .n2head{align-items:flex-start!important;margin-bottom:12px!important}#nord2 #n2cash .n2head>div:first-child,#nord2 #n2tx .n2head>div:first-child{min-width:0}#nord2 #n2cash .n2head .n2actiongroup,#nord2 #n2tx .n2head .n2actiongroup{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#nord2 #n2cash .n2head .n2actiongroup .n2btn,#nord2 #n2tx .n2head .n2actiongroup .n2btn{white-space:nowrap}#nord2 #n2settings #n2settingsform .n2field:first-of-type,#nord2 #n2user{display:none!important}@media(max-width:700px){#nord2 #n2cash .n2head,#nord2 #n2tx .n2head{gap:8px;flex-wrap:wrap}#nord2 #n2cash .n2head .n2actiongroup,#nord2 #n2tx .n2head .n2actiongroup{width:100%;justify-content:flex-end}}</style>
 
